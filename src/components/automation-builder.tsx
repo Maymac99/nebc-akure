@@ -124,7 +124,7 @@ export function AutomationBuilder({
   const save = () => onSave({ ...draft, graph: { nodes, edges } });
 
   return (
-    <div className="flex h-[calc(100vh-0px)]">
+    <div className="flex h-[calc(100vh-0px)] relative">
       <div className="w-72 border-r bg-card p-4 space-y-4 overflow-y-auto">
         <div className="space-y-3">
           <div className="space-y-2">
