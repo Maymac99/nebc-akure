@@ -3,13 +3,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { getSettings, updateSettings, testIntegration } from "@/lib/settings.functions";
+import { getGoogleStatus, startGoogleConnect, disconnectGoogle } from "@/lib/google-oauth.functions";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { MessageSquare, Send, Church } from "lucide-react";
+import { MessageSquare, Send, Church, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -21,12 +22,32 @@ function SettingsPage() {
   const getFn = useServerFn(getSettings);
   const saveFn = useServerFn(updateSettings);
   const testFn = useServerFn(testIntegration);
+  const gStatusFn = useServerFn(getGoogleStatus);
+  const gStartFn = useServerFn(startGoogleConnect);
+  const gDisconnectFn = useServerFn(disconnectGoogle);
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["settings"], queryFn: () => getFn() });
+  const { data: gStatus } = useQuery({ queryKey: ["google-status"], queryFn: () => gStatusFn() });
   const [form, setForm] = useState<any>(null);
   const [testPhone, setTestPhone] = useState("");
 
   useEffect(() => { if (data) setForm(data); }, [data]);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("google") === "connected") { toast.success("Google account connected"); window.history.replaceState({}, "", "/settings"); qc.invalidateQueries({ queryKey: ["google-status"] }); }
+    else if (p.get("error")) { toast.error(`Google: ${p.get("error")}`); window.history.replaceState({}, "", "/settings"); }
+  }, [qc]);
+
+  const connectGoogle = async () => {
+    try { const { url } = await gStartFn({}); window.location.href = url; }
+    catch (e) { toast.error(e instanceof Error ? e.message : String(e)); }
+  };
+  const disconnectGoogleMut = useMutation({
+    mutationFn: () => gDisconnectFn({}),
+    onSuccess: () => { toast.success("Google disconnected"); qc.invalidateQueries({ queryKey: ["google-status"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const save = useMutation({
     mutationFn: () => saveFn({ data: {
@@ -61,6 +82,7 @@ function SettingsPage() {
           <TabsTrigger value="church"><Church className="w-4 h-4 mr-2"/>Church</TabsTrigger>
           <TabsTrigger value="sms"><MessageSquare className="w-4 h-4 mr-2"/>SMS (Termii)</TabsTrigger>
           <TabsTrigger value="telegram"><Send className="w-4 h-4 mr-2"/>Telegram</TabsTrigger>
+          <TabsTrigger value="gmail"><Mail className="w-4 h-4 mr-2"/>Gmail</TabsTrigger>
         </TabsList>
 
         <TabsContent value="church">
@@ -99,6 +121,28 @@ function SettingsPage() {
             <div className="border-t pt-4">
               <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate("telegram")}>Send test notification</Button>
             </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="gmail">
+          <Card className="p-6 space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Connect your Google account so the app sends campaign emails from your Gmail address. Each admin connects their own account.
+            </p>
+            {gStatus?.connected ? (
+              <div className="flex items-center justify-between border rounded-md p-3 bg-muted/30">
+                <div>
+                  <p className="text-sm font-medium">Connected</p>
+                  <p className="text-xs text-muted-foreground">{gStatus.email ?? "Google account"}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={connectGoogle}>Reconnect</Button>
+                  <Button variant="destructive" onClick={() => disconnectGoogleMut.mutate()}>Disconnect</Button>
+                </div>
+              </div>
+            ) : (
+              <Button onClick={connectGoogle}><Mail className="w-4 h-4 mr-2"/>Connect Google</Button>
+            )}
           </Card>
         </TabsContent>
       </Tabs>
