@@ -184,6 +184,105 @@ export type Database = {
         }
         Relationships: []
       }
+      campaign_recipients: {
+        Row: {
+          campaign_id: string
+          error: string | null
+          id: string
+          member_id: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["recipient_status"]
+        }
+        Insert: {
+          campaign_id: string
+          error?: string | null
+          id?: string
+          member_id: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["recipient_status"]
+        }
+        Update: {
+          campaign_id?: string
+          error?: string | null
+          id?: string
+          member_id?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["recipient_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_recipients_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaigns: {
+        Row: {
+          audience: Json
+          channel: Database["public"]["Enums"]["campaign_channel"]
+          completed_at: string | null
+          content: Json
+          created_at: string
+          created_by: string | null
+          failed_count: number
+          id: string
+          last_error: string | null
+          name: string
+          scheduled_at: string | null
+          sent_count: number
+          started_at: string | null
+          status: Database["public"]["Enums"]["campaign_status"]
+          total_recipients: number
+          updated_at: string
+        }
+        Insert: {
+          audience?: Json
+          channel: Database["public"]["Enums"]["campaign_channel"]
+          completed_at?: string | null
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          failed_count?: number
+          id?: string
+          last_error?: string | null
+          name: string
+          scheduled_at?: string | null
+          sent_count?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["campaign_status"]
+          total_recipients?: number
+          updated_at?: string
+        }
+        Update: {
+          audience?: Json
+          channel?: Database["public"]["Enums"]["campaign_channel"]
+          completed_at?: string | null
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          failed_count?: number
+          id?: string
+          last_error?: string | null
+          name?: string
+          scheduled_at?: string | null
+          sent_count?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["campaign_status"]
+          total_recipients?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       members: {
         Row: {
           address: string | null
@@ -292,8 +391,17 @@ export type Database = {
     }
     Enums: {
       app_role: "admin"
+      campaign_channel: "sms" | "email"
+      campaign_status:
+        | "draft"
+        | "scheduled"
+        | "sending"
+        | "completed"
+        | "failed"
+        | "canceled"
       channel_kind: "sms" | "email" | "telegram" | "wait"
       member_gender: "male" | "female" | "unspecified"
+      recipient_status: "pending" | "sent" | "failed" | "skipped"
       run_status: "pending" | "running" | "completed" | "failed" | "cancelled"
       step_status: "success" | "failed" | "skipped"
       trigger_kind: "birthday" | "anniversary"
@@ -425,8 +533,18 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin"],
+      campaign_channel: ["sms", "email"],
+      campaign_status: [
+        "draft",
+        "scheduled",
+        "sending",
+        "completed",
+        "failed",
+        "canceled",
+      ],
       channel_kind: ["sms", "email", "telegram", "wait"],
       member_gender: ["male", "female", "unspecified"],
+      recipient_status: ["pending", "sent", "failed", "skipped"],
       run_status: ["pending", "running", "completed", "failed", "cancelled"],
       step_status: ["success", "failed", "skipped"],
       trigger_kind: ["birthday", "anniversary"],
