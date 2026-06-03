@@ -1,6 +1,8 @@
 // Server-only automation execution engine.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendSms, sendTelegram, applyMergeTags, escapeHtml } from "./channels.server";
+import { applyMergeTagsToContent, renderEmail, type EmailContent } from "./email-blocks";
+import { normalizeWait, computeResumeAt, describeWait } from "./wait-utils";
 
 type GraphNode = { id: string; type: string; data: any };
 type Graph = { nodes: GraphNode[]; edges: { id: string; source: string; target: string }[] };
@@ -115,12 +117,12 @@ async function runOneStep(run: any, settings: any) {
   }
 
   if (node.type === "wait") {
-    const minutes = Math.max(1, Number(node.data?.minutes ?? 60));
-    const resumeAt = new Date(Date.now() + minutes * 60_000).toISOString();
+    const cfg = normalizeWait(node.data);
+    const resumeAt = computeResumeAt(cfg).toISOString();
     const next = nextNodeId(graph, node.id);
     await supabaseAdmin.from("automation_run_steps").insert({
       run_id: run.id, node_id: node.id, node_kind: "wait", status: "success",
-      message: `Waiting ${minutes} minutes`,
+      message: describeWait(cfg) + ` (resume ${resumeAt})`,
     });
     await supabaseAdmin.from("automation_runs").update({
       status: "running", current_node_id: next, resume_at: resumeAt,
@@ -147,10 +149,11 @@ async function runOneStep(run: any, settings: any) {
       stepMessage = "Posted Telegram notification";
     } else if (node.type === "email") {
       if (!member.email) throw new Error("Member has no email");
-      // Use Lovable Email server route if available; fallback to log-only.
-      stepMessage = `Email queued for ${member.email} (configure email domain in Settings to enable sending)`;
-      // NOTE: full Lovable Email integration is set up via the email-infra tool;
-      // for now we log the intent and treat it as a soft success.
+      const merged = applyMergeTagsToContent((node.data ?? { blocks: [] }) as EmailContent, member);
+      const { html } = renderEmail(merged);
+      if (!html) throw new Error("Empty email content");
+      // TODO: wire Lovable Email here. For now we render + log as soft success.
+      stepMessage = `Email rendered for ${member.email} (configure email domain to enable sending)`;
     }
   } catch (e) {
     stepStatus = "failed";

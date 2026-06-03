@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Church, Users, Workflow, Settings, History, LogOut, LayoutDashboard } from "lucide-react";
+import { Church, Users, Workflow, Settings, History, LogOut, LayoutDashboard, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/members", label: "Members", icon: Users },
   { to: "/automations", label: "Automations", icon: Workflow },
+  { to: "/campaigns", label: "Campaigns", icon: Send },
   { to: "/runs", label: "Run history", icon: History },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;

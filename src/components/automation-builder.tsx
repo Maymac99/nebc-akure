@@ -15,6 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { EmailBlockEditor } from "@/components/email-block-editor";
+import type { EmailContent } from "@/lib/email-blocks";
+import { normalizeWait, describeWait, type WaitConfig } from "@/lib/wait-utils";
 
 type NodeData = Record<string, any>;
 
@@ -39,7 +42,7 @@ function NodeCard({ id, type, data, selected }: NodeProps) {
       </div>
       <div className="p-3 text-xs text-muted-foreground">
         {type === "trigger" && "Configure trigger in the side panel"}
-        {type === "wait" && (data as any)?.minutes !== undefined && `Wait ${formatWait((data as any).minutes)}`}
+        {type === "wait" && describeWait(normalizeWait(data))}
         {type === "sms" && truncate((data as any)?.message)}
         {type === "email" && truncate((data as any)?.subject)}
         {type === "telegram" && truncate((data as any)?.html)}
@@ -52,11 +55,6 @@ function NodeCard({ id, type, data, selected }: NodeProps) {
 function truncate(s?: string) {
   if (!s) return "Click to configure";
   return s.length > 60 ? s.slice(0, 60) + "…" : s;
-}
-function formatWait(min: number) {
-  if (min < 60) return `${min} min`;
-  if (min < 1440) return `${Math.round(min / 60)} hr`;
-  return `${Math.round(min / 1440)} day(s)`;
 }
 
 const nodeTypes = { trigger: NodeCard, wait: NodeCard, sms: NodeCard, email: NodeCard, telegram: NodeCard };
@@ -92,9 +90,18 @@ export function AutomationBuilder({
   const addNode = (type: "wait" | "sms" | "email" | "telegram") => {
     const id = `n_${Math.random().toString(36).slice(2, 9)}`;
     const defaults: Record<string, NodeData> = {
-      wait: { minutes: 60 },
+      wait: { kind: "duration", minutes: 60 },
       sms: { message: "Happy Birthday, {{title}} {{first_name}}! May God bless you abundantly." },
-      email: { subject: "Happy Birthday, {{first_name}}!", html: "<p>We celebrate you today, {{full_name}}!</p>", plainText: "We celebrate you today, {{full_name}}!" },
+      email: {
+        subject: "Happy Birthday, {{first_name}}!",
+        preheader: "We celebrate you today!",
+        blocks: [
+          { id: "b1", type: "heading", text: "Happy Birthday, {{first_name}}!", level: 1, align: "center", color: "#111111" },
+          { id: "b2", type: "text", text: "May this new year of your life be filled with God's grace and blessing." },
+          { id: "b3", type: "spacer", height: 16 },
+          { id: "b4", type: "button", text: "Visit our church", href: "https://example.com", align: "center" },
+        ],
+      },
       telegram: { html: "🎉 <b>Birthday</b>\nName: {{full_name}}" },
     };
     const x = 250 + Math.random() * 100;
@@ -199,12 +206,7 @@ export function AutomationBuilder({
             </p>
           )}
           {selected.type === "wait" && (
-            <div className="space-y-2">
-              <Label>Wait (minutes)</Label>
-              <Input type="number" min={1} value={(selected.data as any).minutes ?? 60}
-                onChange={(e) => updateNodeData({ minutes: Number(e.target.value) })}/>
-              <p className="text-xs text-muted-foreground">60 = 1 hour, 1440 = 1 day.</p>
-            </div>
+            <WaitInspector value={normalizeWait(selected.data)} onChange={(v) => updateNodeData(v as any)}/>
           )}
           {selected.type === "sms" && (
             <div className="space-y-2">
@@ -223,28 +225,87 @@ export function AutomationBuilder({
             </div>
           )}
           {selected.type === "email" && (
-            <Tabs defaultValue="design">
-              <TabsList className="w-full">
-                <TabsTrigger value="design" className="flex-1">Design</TabsTrigger>
-                <TabsTrigger value="plain" className="flex-1">Plain text</TabsTrigger>
-              </TabsList>
-              <TabsContent value="design" className="space-y-2">
-                <Label>Subject</Label>
-                <Input value={(selected.data as any).subject ?? ""} onChange={(e) => updateNodeData({ subject: e.target.value })}/>
-                <Label>HTML body</Label>
-                <Textarea rows={14} className="font-mono text-xs" value={(selected.data as any).html ?? ""}
-                  onChange={(e) => updateNodeData({ html: e.target.value })}/>
-                <p className="text-xs text-muted-foreground">For the full drag-and-drop block editor open the dedicated email template editor (coming next iteration).</p>
-              </TabsContent>
-              <TabsContent value="plain" className="space-y-2">
-                <Label>Plain text fallback</Label>
-                <Textarea rows={10} value={(selected.data as any).plainText ?? ""}
-                  onChange={(e) => updateNodeData({ plainText: e.target.value })}/>
-              </TabsContent>
-            </Tabs>
+            <p className="text-xs text-muted-foreground">Open the email editor below the canvas to design this message.</p>
           )}
         </div>
       )}
+
+      {selected?.type === "email" && (
+        <div className="absolute inset-x-0 bottom-0 top-1/2 bg-card border-t shadow-2xl overflow-hidden">
+          <div className="px-3 py-2 border-b flex items-center justify-between bg-muted/40">
+            <span className="text-sm font-medium">Email design</span>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedId(null)}><Trash2 className="w-4 h-4 mr-1"/>Close</Button>
+          </div>
+          <div className="p-3 h-[calc(100%-44px)] overflow-auto">
+            <EmailBlockEditor
+              value={(selected.data as EmailContent) ?? { blocks: [] }}
+              onChange={(c) => updateNodeData(c as any)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WaitInspector({ value, onChange }: { value: WaitConfig; onChange: (v: WaitConfig) => void }) {
+  return (
+    <div className="space-y-3">
+      <Label>Wait type</Label>
+      <Select value={value.kind} onValueChange={(k) => {
+        if (k === "duration") onChange({ kind: "duration", minutes: 60 });
+        else if (k === "time_of_day") onChange({ kind: "time_of_day", hour: 10, minute: 0 });
+        else if (k === "days_at_time") onChange({ kind: "days_at_time", days: 1, hour: 10, minute: 0 });
+        else onChange({ kind: "weekday_at_time", weekday: 0, hour: 10, minute: 0 });
+      }}>
+        <SelectTrigger><SelectValue/></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="duration">Wait for duration</SelectItem>
+          <SelectItem value="time_of_day">Wait until time of day</SelectItem>
+          <SelectItem value="days_at_time">Wait N days, then time</SelectItem>
+          <SelectItem value="weekday_at_time">Wait until weekday at time</SelectItem>
+        </SelectContent>
+      </Select>
+
+      {value.kind === "duration" && (
+        <>
+          <Label>Minutes</Label>
+          <Input type="number" min={1} value={value.minutes}
+            onChange={(e) => onChange({ kind: "duration", minutes: Number(e.target.value) })}/>
+          <p className="text-xs text-muted-foreground">60 = 1 hour, 1440 = 1 day.</p>
+        </>
+      )}
+      {(value.kind === "time_of_day" || value.kind === "days_at_time" || value.kind === "weekday_at_time") && (
+        <>
+          {value.kind === "days_at_time" && (
+            <>
+              <Label>Days from now</Label>
+              <Input type="number" min={0} value={(value as any).days}
+                onChange={(e) => onChange({ ...value, days: Number(e.target.value) } as any)}/>
+            </>
+          )}
+          {value.kind === "weekday_at_time" && (
+            <>
+              <Label>Weekday</Label>
+              <Select value={String((value as any).weekday)} onValueChange={(v) => onChange({ ...value, weekday: Number(v) } as any)}>
+                <SelectTrigger><SelectValue/></SelectTrigger>
+                <SelectContent>
+                  {["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d, i) => (
+                    <SelectItem key={d} value={String(i)}>{d}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
+          <Label>Time (Africa/Lagos)</Label>
+          <Input type="time" value={`${String((value as any).hour).padStart(2,"0")}:${String((value as any).minute).padStart(2,"0")}`}
+            onChange={(e) => {
+              const [h, m] = e.target.value.split(":").map(Number);
+              onChange({ ...value, hour: h, minute: m } as any);
+            }}/>
+        </>
+      )}
+      <p className="text-xs text-muted-foreground">{describeWait(value)}</p>
     </div>
   );
 }
