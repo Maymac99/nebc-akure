@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendSms, applyMergeTags } from "./channels.server";
 import { applyMergeTagsToContent, renderEmail, type EmailContent } from "./email-blocks";
+import { sendGmailAs } from "./google-oauth.server";
 
 const BATCH = 25;
 
@@ -46,10 +47,12 @@ async function processOneCampaign(c: any, settings: any) {
         await sendSms(settings, member.phone, msg);
       } else {
         if (!member.email) throw new Error("No email");
+        if (!c.created_by) throw new Error("Campaign has no creator — cannot send email.");
         const merged = applyMergeTagsToContent(c.content as EmailContent, member);
         const { html } = renderEmail(merged);
-        // TODO: wire Lovable Email here. For now log-only soft success.
         if (!html) throw new Error("Empty email");
+        const subject = (merged.subject ?? c.name) || "(no subject)";
+        await sendGmailAs(c.created_by, member.email, subject, html);
       }
       await supabaseAdmin.from("campaign_recipients").update({
         status: "sent", sent_at: new Date().toISOString(), error: null,
