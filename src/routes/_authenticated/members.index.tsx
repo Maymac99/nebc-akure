@@ -11,7 +11,7 @@ import { Plus, Search, Cake, Heart, Phone, Mail, Pencil, Trash2, Upload, Downloa
 import { toast } from "sonner";
 import Papa from "papaparse";
 
-export const Route = createFileRoute("/_authenticated/members")({
+export const Route = createFileRoute("/_authenticated/members/")({
   head: () => ({ meta: [{ title: "Members — Church CRM" }] }),
   component: MembersPage,
 });
