@@ -1,27 +1,70 @@
 // Shared email block types + HTML renderer. Safe in both client and server.
+// Schema: rows -> columns -> blocks. Legacy `blocks` (no rows) auto-wrapped.
+
+export type Align = "left" | "center" | "right";
 
 export type EmailBlock =
-  | { id: string; type: "heading"; text: string; level?: 1 | 2 | 3; align?: "left" | "center" | "right"; color?: string }
-  | { id: string; type: "text"; text: string; align?: "left" | "center" | "right"; color?: string }
-  | { id: string; type: "image"; src: string; alt?: string; width?: number; align?: "left" | "center" | "right"; href?: string }
-  | { id: string; type: "button"; text: string; href: string; bgColor?: string; color?: string; align?: "left" | "center" | "right" }
+  | { id: string; type: "heading"; text: string; level?: 1 | 2 | 3; align?: Align; color?: string }
+  | { id: string; type: "text"; text: string; align?: Align; color?: string }
+  | { id: string; type: "image"; src: string; alt?: string; width?: number; align?: Align; href?: string }
+  | { id: string; type: "button"; text: string; href: string; bgColor?: string; color?: string; align?: Align }
   | { id: string; type: "divider"; color?: string }
-  | { id: string; type: "spacer"; height?: number };
+  | { id: string; type: "spacer"; height?: number }
+  | { id: string; type: "html"; html: string };
+
+export type BoxStyle = {
+  bgColor?: string;
+  padding?: number;
+  borderWidth?: number;
+  borderColor?: string;
+  borderRadius?: number;
+};
+
+export type EmailColumn = {
+  id: string;
+  blocks: EmailBlock[];
+  style?: BoxStyle;
+  width?: number; // optional fixed width fraction (1..12)
+};
+
+export type EmailRow = {
+  id: string;
+  columns: EmailColumn[];
+  style?: BoxStyle;
+};
 
 export type EmailContent = {
   subject?: string;
   preheader?: string;
-  blocks: EmailBlock[];
   bgColor?: string;
   contentBgColor?: string;
+  rows?: EmailRow[];
+  /** Legacy flat blocks – auto-wrapped into a single row/column. */
+  blocks?: EmailBlock[];
+  /** If set, raw HTML overrides the rows renderer. */
+  rawHtml?: string;
 };
 
-function esc(s: string = ""): string {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+const uid = (p = "x") => `${p}_${Math.random().toString(36).slice(2, 9)}`;
 
-function nl2br(s: string): string {
-  return esc(s).replace(/\n/g, "<br/>");
+function esc(s: string = ""): string {
+  return String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function nl2br(s: string): string { return esc(s).replace(/\n/g, "<br/>"); }
+
+/** Ensure content has a rows[] shape. Wraps legacy `blocks` into one row. */
+export function normalizeContent(c: EmailContent | null | undefined): EmailContent {
+  const base: EmailContent = c ? { ...c } : {};
+  if (!base.rows || !Array.isArray(base.rows) || base.rows.length === 0) {
+    const blocks = base.blocks ?? [];
+    base.rows = [{
+      id: uid("row"),
+      columns: [{ id: uid("col"), blocks }],
+    }];
+  }
+  base.blocks = undefined;
+  return base;
 }
 
 export function renderBlock(b: EmailBlock): string {
@@ -48,24 +91,55 @@ export function renderBlock(b: EmailBlock): string {
       return `<hr style="border:0;border-top:1px solid ${b.color ?? "#e5e7eb"};margin:16px 0"/>`;
     case "spacer":
       return `<div style="height:${b.height ?? 24}px;line-height:${b.height ?? 24}px;font-size:1px">&nbsp;</div>`;
+    case "html":
+      return b.html ?? "";
   }
 }
 
+function boxStyleCss(s?: BoxStyle): string {
+  if (!s) return "";
+  const parts: string[] = [];
+  if (s.bgColor) parts.push(`background:${s.bgColor}`);
+  if (typeof s.padding === "number") parts.push(`padding:${s.padding}px`);
+  if (s.borderWidth && s.borderColor) parts.push(`border:${s.borderWidth}px solid ${s.borderColor}`);
+  if (typeof s.borderRadius === "number") parts.push(`border-radius:${s.borderRadius}px`);
+  return parts.join(";");
+}
+
+export function renderColumn(col: EmailColumn): string {
+  const inner = (col.blocks ?? []).map(renderBlock).join("\n");
+  const style = boxStyleCss(col.style) || "padding:8px";
+  return `<td valign="top" style="${style};vertical-align:top" data-col-id="${col.id}">${inner}</td>`;
+}
+
+export function renderRow(row: EmailRow): string {
+  const cols = (row.columns ?? []).map(renderColumn).join("");
+  const style = boxStyleCss(row.style);
+  const inner = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-row-id="${row.id}"><tr>${cols}</tr></table>`;
+  return style ? `<div style="${style}">${inner}</div>` : inner;
+}
+
 export function renderEmail(content: EmailContent): { html: string; plainText: string } {
-  const blocks = content.blocks ?? [];
-  const inner = blocks.map(renderBlock).join("\n");
-  const preheader = content.preheader
-    ? `<div style="display:none;font-size:1px;color:${content.contentBgColor ?? "#ffffff"};line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">${esc(content.preheader)}</div>`
+  const c = normalizeContent(content);
+
+  // raw-HTML override
+  if (c.rawHtml && c.rawHtml.trim()) {
+    return { html: c.rawHtml, plainText: stripHtml(c.rawHtml) };
+  }
+
+  const inner = (c.rows ?? []).map(renderRow).join("\n");
+  const preheader = c.preheader
+    ? `<div style="display:none;font-size:1px;color:${c.contentBgColor ?? "#ffffff"};line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">${esc(c.preheader)}</div>`
     : "";
 
   const html = `<!doctype html>
-<html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(content.subject ?? "")}</title></head>
-<body style="margin:0;padding:0;background:${content.bgColor ?? "#f3f4f6"};font-family:Arial,sans-serif">
+<html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(c.subject ?? "")}</title></head>
+<body style="margin:0;padding:0;background:${c.bgColor ?? "#f3f4f6"};font-family:Arial,sans-serif">
 ${preheader}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${content.bgColor ?? "#f3f4f6"};padding:24px 0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${c.bgColor ?? "#f3f4f6"};padding:24px 0">
   <tr><td align="center">
-    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="background:${content.contentBgColor ?? "#ffffff"};border-radius:8px;max-width:600px">
-      <tr><td style="padding:32px 28px">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="background:${c.contentBgColor ?? "#ffffff"};border-radius:8px;max-width:600px">
+      <tr><td style="padding:16px 12px">
 ${inner}
       </td></tr>
     </table>
@@ -73,40 +147,64 @@ ${inner}
 </table>
 </body></html>`;
 
-  const plainText = blocks.map((b) => {
-    if (b.type === "heading" || b.type === "text") return b.text;
-    if (b.type === "button") return `${b.text}: ${b.href}`;
-    if (b.type === "image") return b.alt || b.src;
-    if (b.type === "divider") return "----------";
-    return "";
-  }).filter(Boolean).join("\n\n");
+  return { html, plainText: plainTextFromContent(c) };
+}
 
-  return { html, plainText };
+function plainTextFromContent(c: EmailContent): string {
+  const out: string[] = [];
+  for (const row of c.rows ?? []) {
+    for (const col of row.columns ?? []) {
+      for (const b of col.blocks ?? []) {
+        if (b.type === "heading" || b.type === "text") out.push(b.text);
+        else if (b.type === "button") out.push(`${b.text}: ${b.href}`);
+        else if (b.type === "image") out.push(b.alt || b.src);
+        else if (b.type === "divider") out.push("----------");
+        else if (b.type === "html") out.push(stripHtml(b.html));
+      }
+    }
+  }
+  return out.filter(Boolean).join("\n\n");
+}
+
+function stripHtml(s: string): string {
+  return s.replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export function applyMergeTagsToContent<T extends EmailContent>(content: T, member: { first_name: string; full_name: string; gender: string | null }): T {
   const title = member.gender === "male" ? "Bro" : member.gender === "female" ? "Sis" : "";
-  const replace = (s: string) => s
+  const r = (s: string) => s
     .replace(/\{\{first_name\}\}/g, member.first_name)
     .replace(/\{\{full_name\}\}/g, member.full_name)
     .replace(/\{\{title\}\}/g, title);
-  const blocks = (content.blocks ?? []).map((b) => {
-    const c: any = { ...b };
-    if ("text" in c && typeof c.text === "string") c.text = replace(c.text);
-    if (c.type === "image") c.alt = c.alt ? replace(c.alt) : c.alt;
-    if (c.type === "button" || c.type === "image") c.href = c.href ? replace(c.href) : c.href;
-    return c;
-  });
+
+  const c = normalizeContent(content);
+  const rows = (c.rows ?? []).map((row) => ({
+    ...row,
+    columns: (row.columns ?? []).map((col) => ({
+      ...col,
+      blocks: (col.blocks ?? []).map((b): EmailBlock => {
+        const x: any = { ...b };
+        if ("text" in x && typeof x.text === "string") x.text = r(x.text);
+        if (x.type === "image") { x.alt = x.alt ? r(x.alt) : x.alt; x.href = x.href ? r(x.href) : x.href; }
+        if (x.type === "button") x.href = x.href ? r(x.href) : x.href;
+        if (x.type === "html") x.html = r(x.html);
+        return x;
+      }),
+    })),
+  }));
+
   return {
     ...content,
-    subject: content.subject ? replace(content.subject) : content.subject,
-    preheader: content.preheader ? replace(content.preheader) : content.preheader,
-    blocks,
-  };
+    rows,
+    blocks: undefined,
+    subject: c.subject ? r(c.subject) : c.subject,
+    preheader: c.preheader ? r(c.preheader) : c.preheader,
+    rawHtml: c.rawHtml ? r(c.rawHtml) : c.rawHtml,
+  } as T;
 }
 
 export function newBlock(type: EmailBlock["type"]): EmailBlock {
-  const id = `b_${Math.random().toString(36).slice(2, 9)}`;
+  const id = uid("b");
   switch (type) {
     case "heading": return { id, type, text: "Happy Birthday, {{first_name}}!", level: 1, align: "center" };
     case "text": return { id, type, text: "May this new year of your life be filled with God's grace and blessing." };
@@ -114,5 +212,81 @@ export function newBlock(type: EmailBlock["type"]): EmailBlock {
     case "button": return { id, type, text: "Visit our website", href: "https://example.com", align: "center" };
     case "divider": return { id, type };
     case "spacer": return { id, type, height: 24 };
+    case "html": return { id, type, html: "<p>Raw HTML…</p>" };
   }
+}
+
+export function newColumn(blocks: EmailBlock[] = []): EmailColumn {
+  return { id: uid("col"), blocks, style: { padding: 8 } };
+}
+export function newRow(columnCount = 1): EmailRow {
+  return {
+    id: uid("row"),
+    columns: Array.from({ length: columnCount }, () => newColumn()),
+    style: { padding: 0 },
+  };
+}
+
+/* ------------------------------ HTML → blocks ------------------------------ */
+
+/**
+ * Best-effort HTML → EmailRow[] parser. Recognizes the structure emitted by
+ * renderEmail (tables with data-row-id / data-col-id). Falls back to a single
+ * row with one column containing an "html" passthrough block so nothing is lost.
+ * Browser-only (uses DOMParser). On the server, returns null.
+ */
+export function parseHtmlToRows(html: string): EmailRow[] | null {
+  if (typeof DOMParser === "undefined") return null;
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const rowEls = Array.from(doc.querySelectorAll("[data-row-id]"));
+    if (rowEls.length > 0) {
+      const rows: EmailRow[] = [];
+      for (const rEl of rowEls) {
+        const colEls = Array.from(rEl.querySelectorAll("[data-col-id]"));
+        const columns: EmailColumn[] = colEls.map((c) => ({
+          id: uid("col"),
+          style: { padding: 8 },
+          blocks: blocksFromElement(c as HTMLElement),
+        }));
+        rows.push({ id: uid("row"), columns: columns.length ? columns : [newColumn()] });
+      }
+      return rows;
+    }
+    // No recognized structure -> wrap whole body as one html block.
+    const body = doc.body?.innerHTML ?? html;
+    return [{ id: uid("row"), columns: [{ id: uid("col"), style: { padding: 8 }, blocks: [{ id: uid("b"), type: "html", html: body }] }] }];
+  } catch {
+    return null;
+  }
+}
+
+function blocksFromElement(root: HTMLElement): EmailBlock[] {
+  const out: EmailBlock[] = [];
+  const children = Array.from(root.children) as HTMLElement[];
+  for (const el of children) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === "h1" || tag === "h2" || tag === "h3") {
+      out.push({ id: uid("b"), type: "heading", level: Number(tag[1]) as 1 | 2 | 3, text: el.textContent ?? "", align: (el.style.textAlign as Align) || "left", color: el.style.color || undefined });
+    } else if (tag === "p") {
+      out.push({ id: uid("b"), type: "text", text: el.textContent ?? "", align: (el.style.textAlign as Align) || "left", color: el.style.color || undefined });
+    } else if (tag === "hr") {
+      out.push({ id: uid("b"), type: "divider" });
+    } else if (tag === "div" && el.querySelector("img")) {
+      const img = el.querySelector("img") as HTMLImageElement;
+      const a = el.querySelector("a") as HTMLAnchorElement | null;
+      out.push({ id: uid("b"), type: "image", src: img.getAttribute("src") || "", alt: img.getAttribute("alt") || "", width: Number(img.getAttribute("width")) || 560, align: (el.style.textAlign as Align) || "left", href: a?.getAttribute("href") || undefined });
+    } else if (tag === "div" && el.querySelector("a")) {
+      const a = el.querySelector("a") as HTMLAnchorElement;
+      out.push({ id: uid("b"), type: "button", text: a.textContent ?? "", href: a.getAttribute("href") || "#", align: (el.style.textAlign as Align) || "left", bgColor: a.style.background || undefined, color: a.style.color || undefined });
+    } else if (tag === "div") {
+      const h = parseInt(el.style.height || "0", 10);
+      if (h > 0) out.push({ id: uid("b"), type: "spacer", height: h });
+      else out.push({ id: uid("b"), type: "html", html: el.outerHTML });
+    } else {
+      out.push({ id: uid("b"), type: "html", html: el.outerHTML });
+    }
+  }
+  if (out.length === 0) out.push({ id: uid("b"), type: "html", html: root.innerHTML });
+  return out;
 }
