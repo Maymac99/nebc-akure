@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Workflow, Cake, Heart } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/automations")({
+export const Route = createFileRoute("/_authenticated/automations/")({
   head: () => ({ meta: [{ title: "Automations — Church CRM" }] }),
   component: AutomationsPage,
 });

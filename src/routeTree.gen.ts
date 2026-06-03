@@ -14,9 +14,9 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedRunsRouteImport } from './routes/_authenticated/runs'
-import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedAutomationsRouteImport } from './routes/_authenticated/automations'
+import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
+import { Route as AuthenticatedAutomationsIndexRouteImport } from './routes/_authenticated/automations.index'
 import { Route as AuthenticatedMembersNewRouteImport } from './routes/_authenticated/members.new'
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
 import { Route as AuthenticatedAutomationsIdRouteImport } from './routes/_authenticated/automations.$id'
@@ -47,37 +47,38 @@ const AuthenticatedRunsRoute = AuthenticatedRunsRouteImport.update({
   path: '/runs',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedMembersRoute = AuthenticatedMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAutomationsRoute =
-  AuthenticatedAutomationsRouteImport.update({
-    id: '/automations',
-    path: '/automations',
+const AuthenticatedMembersIndexRoute =
+  AuthenticatedMembersIndexRouteImport.update({
+    id: '/members/',
+    path: '/members/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAutomationsIndexRoute =
+  AuthenticatedAutomationsIndexRouteImport.update({
+    id: '/automations/',
+    path: '/automations/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMembersNewRoute = AuthenticatedMembersNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AuthenticatedMembersRoute,
+  id: '/members/new',
+  path: '/members/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMembersIdRoute = AuthenticatedMembersIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedMembersRoute,
+  id: '/members/$id',
+  path: '/members/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAutomationsIdRoute =
   AuthenticatedAutomationsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAutomationsRoute,
+    id: '/automations/$id',
+    path: '/automations/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicCronScanAutomationsRoute =
   ApiPublicCronScanAutomationsRouteImport.update({
@@ -95,28 +96,28 @@ const ApiPublicCronProcessRunsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/automations': typeof AuthenticatedAutomationsRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/members': typeof AuthenticatedMembersRouteWithChildren
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/automations/': typeof AuthenticatedAutomationsIndexRoute
+  '/members/': typeof AuthenticatedMembersIndexRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/automations': typeof AuthenticatedAutomationsRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/members': typeof AuthenticatedMembersRouteWithChildren
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/automations': typeof AuthenticatedAutomationsIndexRoute
+  '/members': typeof AuthenticatedMembersIndexRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
@@ -125,14 +126,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/_authenticated/automations': typeof AuthenticatedAutomationsRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/members': typeof AuthenticatedMembersRouteWithChildren
   '/_authenticated/runs': typeof AuthenticatedRunsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/members/new': typeof AuthenticatedMembersNewRoute
+  '/_authenticated/automations/': typeof AuthenticatedAutomationsIndexRoute
+  '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
@@ -141,28 +142,28 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/automations'
     | '/dashboard'
-    | '/members'
     | '/runs'
     | '/settings'
     | '/automations/$id'
     | '/members/$id'
     | '/members/new'
+    | '/automations/'
+    | '/members/'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
-    | '/automations'
     | '/dashboard'
-    | '/members'
     | '/runs'
     | '/settings'
     | '/automations/$id'
     | '/members/$id'
     | '/members/new'
+    | '/automations'
+    | '/members'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
   id:
@@ -170,14 +171,14 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/_authenticated/automations'
     | '/_authenticated/dashboard'
-    | '/_authenticated/members'
     | '/_authenticated/runs'
     | '/_authenticated/settings'
     | '/_authenticated/automations/$id'
     | '/_authenticated/members/$id'
     | '/_authenticated/members/new'
+    | '/_authenticated/automations/'
+    | '/_authenticated/members/'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
   fileRoutesById: FileRoutesById
@@ -227,13 +228,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRunsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/members': {
-      id: '/_authenticated/members'
-      path: '/members'
-      fullPath: '/members'
-      preLoaderRoute: typeof AuthenticatedMembersRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -241,33 +235,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/automations': {
-      id: '/_authenticated/automations'
+    '/_authenticated/members/': {
+      id: '/_authenticated/members/'
+      path: '/members'
+      fullPath: '/members/'
+      preLoaderRoute: typeof AuthenticatedMembersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/automations/': {
+      id: '/_authenticated/automations/'
       path: '/automations'
-      fullPath: '/automations'
-      preLoaderRoute: typeof AuthenticatedAutomationsRouteImport
+      fullPath: '/automations/'
+      preLoaderRoute: typeof AuthenticatedAutomationsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/members/new': {
       id: '/_authenticated/members/new'
-      path: '/new'
+      path: '/members/new'
       fullPath: '/members/new'
       preLoaderRoute: typeof AuthenticatedMembersNewRouteImport
-      parentRoute: typeof AuthenticatedMembersRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/members/$id': {
       id: '/_authenticated/members/$id'
-      path: '/$id'
+      path: '/members/$id'
       fullPath: '/members/$id'
       preLoaderRoute: typeof AuthenticatedMembersIdRouteImport
-      parentRoute: typeof AuthenticatedMembersRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/automations/$id': {
       id: '/_authenticated/automations/$id'
-      path: '/$id'
+      path: '/automations/$id'
       fullPath: '/automations/$id'
       preLoaderRoute: typeof AuthenticatedAutomationsIdRouteImport
-      parentRoute: typeof AuthenticatedAutomationsRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/cron/scan-automations': {
       id: '/api/public/cron/scan-automations'
@@ -286,47 +287,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAutomationsRouteChildren {
-  AuthenticatedAutomationsIdRoute: typeof AuthenticatedAutomationsIdRoute
-}
-
-const AuthenticatedAutomationsRouteChildren: AuthenticatedAutomationsRouteChildren =
-  {
-    AuthenticatedAutomationsIdRoute: AuthenticatedAutomationsIdRoute,
-  }
-
-const AuthenticatedAutomationsRouteWithChildren =
-  AuthenticatedAutomationsRoute._addFileChildren(
-    AuthenticatedAutomationsRouteChildren,
-  )
-
-interface AuthenticatedMembersRouteChildren {
-  AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
-  AuthenticatedMembersNewRoute: typeof AuthenticatedMembersNewRoute
-}
-
-const AuthenticatedMembersRouteChildren: AuthenticatedMembersRouteChildren = {
-  AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
-  AuthenticatedMembersNewRoute: AuthenticatedMembersNewRoute,
-}
-
-const AuthenticatedMembersRouteWithChildren =
-  AuthenticatedMembersRoute._addFileChildren(AuthenticatedMembersRouteChildren)
-
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAutomationsRoute: typeof AuthenticatedAutomationsRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedMembersRoute: typeof AuthenticatedMembersRouteWithChildren
   AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedAutomationsIdRoute: typeof AuthenticatedAutomationsIdRoute
+  AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
+  AuthenticatedMembersNewRoute: typeof AuthenticatedMembersNewRoute
+  AuthenticatedAutomationsIndexRoute: typeof AuthenticatedAutomationsIndexRoute
+  AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAutomationsRoute: AuthenticatedAutomationsRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedMembersRoute: AuthenticatedMembersRouteWithChildren,
   AuthenticatedRunsRoute: AuthenticatedRunsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedAutomationsIdRoute: AuthenticatedAutomationsIdRoute,
+  AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
+  AuthenticatedMembersNewRoute: AuthenticatedMembersNewRoute,
+  AuthenticatedAutomationsIndexRoute: AuthenticatedAutomationsIndexRoute,
+  AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
