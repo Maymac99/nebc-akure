@@ -2,6 +2,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendSms, sendTelegram, applyMergeTags, escapeHtml } from "./channels.server";
 import { applyMergeTagsToContent, renderEmail, type EmailContent } from "./email-blocks";
+import { sendGmailAs } from "./google-oauth.server";
 import { normalizeWait, computeResumeAt, describeWait } from "./wait-utils";
 
 type GraphNode = { id: string; type: string; data: any };
@@ -152,8 +153,11 @@ async function runOneStep(run: any, settings: any) {
       const merged = applyMergeTagsToContent((node.data ?? { blocks: [] }) as EmailContent, member);
       const { html } = renderEmail(merged);
       if (!html) throw new Error("Empty email content");
-      // TODO: wire Lovable Email here. For now we render + log as soft success.
-      stepMessage = `Email rendered for ${member.email} (configure email domain to enable sending)`;
+      const { data: auto } = await supabaseAdmin.from("automations").select("created_by").eq("id", run.automation_id).maybeSingle();
+      if (!auto?.created_by) throw new Error("Automation has no creator — cannot send email.");
+      const subject = merged.subject || "Notification";
+      await sendGmailAs(auto.created_by, member.email, subject, html);
+      stepMessage = `Sent email to ${member.email}`;
     }
   } catch (e) {
     stepStatus = "failed";
