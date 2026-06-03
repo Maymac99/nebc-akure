@@ -239,7 +239,7 @@ export function AutomationBuilder({
           <div className="p-3 h-[calc(100%-44px)] overflow-auto">
             <EmailBlockEditor
               value={(selected.data as EmailContent) ?? { blocks: [] }}
-              onChange={(c) => updateNodeData(c as any)}
+              onChange={(c: EmailContent) => updateNodeData(c as any)}
             />
           </div>
         </div>
