@@ -147,6 +147,12 @@ export const launchCampaign = createServerFn({ method: "POST" })
     }
     const { error: ue } = await context.supabase.from("campaigns").update(update).eq("id", c.id);
     if (ue) throw new Error(ue.message);
+
+    if (data.mode === "now") {
+      // Process the first batch immediately so single-recipient / small sends complete without waiting for cron.
+      const { processCampaigns } = await import("./campaign-engine.server");
+      try { await processCampaigns(); } catch (e) { console.error("immediate processCampaigns failed", e); }
+    }
     return { ok: true, recipients: ids.length };
   });
 
