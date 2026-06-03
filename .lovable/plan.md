@@ -1,65 +1,52 @@
-# Church CRM — Build Plan
+## 1. Email editor: rows/columns + style panel + HTML↔blocks sync
 
-A single-church admin CRM with members, a node-based automation builder, and SMS / Email / Telegram delivery. Deliverable in two phases so you can use it as soon as Phase 1 lands.
+Rebuild `src/components/email-block-editor.tsx` and `src/lib/email-blocks.tsx`:
 
-## Phase 1 — Foundation (this build)
+- **New schema**: top-level `rows[]`; each row has `bgColor`, `padding`, `border` (width/color/radius), and `columns[]` (1–4). Each column has its own `bgColor`/`padding`/`border` and a list of content blocks (heading, text, image, button, divider, spacer) — same block types as today.
+- **Canvas**: stacked rows; inside each row, columns laid out as a responsive table (table-based HTML for email-client compatibility, flex on the editor screen). Click a row/column/block to open a right-side **Style panel** (bg color, padding, border width/color/radius, text alignment, column count picker for rows).
+- **Toolbar**: "Add row" with column-count presets (1, 2, 3, 1+2, 2+1); inside a column, "+ Add block" menu.
+- **Tabs**: Design | HTML | Preview.
+  - HTML tab is editable. On blur/Apply, we parse the HTML back into the row/column/block schema (best-effort: recognized table layout = rows/cols; `<h1-3>`, `<p>`, `<img>`, `<a class="btn">`, `<hr>`, spacer divs → blocks; unrecognized markup falls into a single `html` passthrough block per column so nothing is lost).
+  - Switching back to Design re-renders from the parsed schema.
+- **Renderer** (`renderEmail`): emits table-based responsive HTML wrapping rows → `<table>` rows, columns → `<td>` with inline styles; existing merge-tag logic preserved.
+- **Migration**: existing flat `blocks[]` content is auto-wrapped into a single row with one column on load (no DB migration needed; handled in the loader).
 
-**Auth & access**
+## 2. SharePoint Excel → members (manual sync, children inherit parent contact)
 
-- Email/password + Google sign-in (Lovable Cloud).
-- All authenticated users are admins (single church). No public-facing pages.
+- Link the **Microsoft SharePoint** connector via `standard_connectors--connect` (you'll authorize once).
+- New server fn `syncMembersFromSharepoint` (admin-only): fetches the file via the gateway, parses the workbook with `xlsx` (Worker-safe), maps columns to member fields, then post-processes:
+  - Group rows by normalized phone number.
+  - For any row with empty email, fill it from another row in the same phone group that has an email (parent's email).
+  - Upsert by composite key (phone + full_name) so re-syncs don't duplicate.
+- New **"Sync from SharePoint"** button on `/members` that calls the fn and toasts a summary (added / updated / inherited-email count). The file URL is stored server-side as a constant (you provided it).
 
-**Members directory**
+## 3. Gmail sending (per-admin Google OAuth)
 
-- Full name, gender, phone, email, date of birth, wedding anniversary, address, notes, tags.
-- List view with search, filter (tag, has-birthday-this-month, etc.), CSV import/export.
-- Add / edit / delete with validation.
+Per-user OAuth, not the workspace connector — each admin signs in with their own Google.
 
-**Settings**
+- Add **Settings → Google Email** card: "Connect Google" button that triggers a Google OAuth popup with the `gmail.send` scope. Tokens are stored per-admin in a new `user_google_tokens` table (RLS: each admin reads/writes only their own row).
+- The OAuth client ID/secret are project-wide secrets I'll request (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`). I'll create a public callback route `/api/public/google-oauth/callback` to exchange the code.
+- New server helper `sendGmail(userId, to, subject, html)`: pulls/refreshes the admin's tokens, posts to `gmail.googleapis.com/.../messages/send` with a base64url-encoded RFC2822 message.
+- Wire campaign email sender (`campaign-engine.server.ts`) and any future automation email step to call `sendGmail` using the campaign's `created_by` admin tokens. If that admin isn't connected → recipient marked failed with a clear "Connect Google in Settings" error.
 
-- Church profile (name, address shown in templates).
-- Add Option to add integration, telegram (Bot token, chat id), SMS Termii(Api key, Sender ID)
-  - Email goes through Lovable Emails (your own verified domain, no Gmail app-script needed) or via google mail
+## Technical details
 
-**Visual automation builder**
+- New tables (one migration):
+  - `user_google_tokens` (user_id PK, access_token, refresh_token, expiry, scope, email)
+- New files:
+  - `src/lib/sharepoint-sync.functions.ts`, `src/lib/sharepoint-sync.server.ts`
+  - `src/lib/google-oauth.server.ts`, `src/lib/gmail.server.ts`, `src/lib/google-oauth.functions.ts`
+  - `src/routes/api/public/google-oauth/callback.ts`
+- Updated files:
+  - `src/components/email-block-editor.tsx` (full rebuild)
+  - `src/lib/email-blocks.tsx` (new schema + renderer + back-compat loader)
+  - `src/lib/campaign-engine.server.ts` (route email through `sendGmail`)
+  - `src/routes/_authenticated/members.index.tsx` (Sync button)
+  - `src/routes/_authenticated/settings.tsx` (Google connect card)
+- Secrets I'll need from you after approval: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (I'll give you the redirect URI to paste into Google Cloud Console).
+- `xlsx` will be added via `bun add xlsx`.
 
-- Node canvas with: **Trigger** → **Wait** → **Send SMS** / **Send Email** / **Send Telegram** nodes, with branching.
-- Triggers: *Birthday* and *Wedding Anniversary*, with offset (e.g. "1 day before", "on the day", "3 days after").
-- Wait node: duration in minutes / hours / days.
-- Action nodes:
-  - SMS: rich text with merge tags `{{first_name}}`, `{{title}}` (Bro/Sis from gender), `{{full_name}}`.
-  - Email: drag-and-drop block editor (hero, heading, text, image, button blocks) with the same merge tags. Plain-text fallback auto-generated.
-  - Telegram: HTML message to your church group chat (your existing format).
-- Each automation can be enabled/disabled; shows last-run summary.
-
-**Execution engine**
-
-- A daily cron (pg_cron at 07:00 local) scans members for matching birthdays/anniversaries with each enabled trigger's offset and enqueues runs.
-- A second cron every minute processes the run queue: respects waits, executes each node, logs every send.
-- Idempotency: one run per (member, automation, year) so a daily restart can't double-send.
-
-**Run history**
-
-- Per-automation log: which member, which node, channel, status, error if any.
-
-## Phase 2 — Polish (next pass, on request)
-
-- Custom triggers (manual, on-tag-added, date field).
-- More merge tags and conditional branching ("if has email").
-- Template library, A/B variants.
-- Member portal / self-update links.
-
-## Technical notes (for reference)
-
-- Stack: TanStack Start + Lovable Cloud (Supabase). All sends run server-side via `createServerFn` + a public cron route at `/api/public/cron/run-automations` called by pg_cron.
-- Termii is called directly with `fetch` from the server function (Nigerian phone formatting included).
-- Telegram is called directly with `fetch` from the server function.
-- Email goes through Lovable Emails (queue + retry + suppression handled for us). You'll be prompted to set up your sender domain on first use.
-- Visual builder uses **@xyflow/react** (React Flow) for the canvas.
-- Email block editor uses **react-email-editor** (Unlayer) — proven drag-and-drop with HTML export.
-
-## What I'll ask you for during the build
-
-1. Your church name (for default sender ID & template footer).
-
-After you approve this plan I'll start with Cloud + schema + auth + members, then the builder, then the execution engine, asking for the secrets above when each integration is wired.
+## What I'm NOT doing this turn
+- Cron-based auto-sync (you chose manual).
+- Daily scheduled campaign cron wiring (already exists, untouched).
+- Backfilling the existing `campaigns.content` rows — old single-column layout still renders fine via the back-compat wrapper.
