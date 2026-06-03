@@ -22,6 +22,7 @@ import { Route as AuthenticatedMembersNewRouteImport } from './routes/_authentic
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
 import { Route as AuthenticatedCampaignsIdRouteImport } from './routes/_authenticated/campaigns.$id'
 import { Route as AuthenticatedAutomationsIdRouteImport } from './routes/_authenticated/automations.$id'
+import { Route as ApiPublicGoogleOauthCallbackRouteImport } from './routes/api/public/google-oauth/callback'
 import { Route as ApiPublicCronScanAutomationsRouteImport } from './routes/api/public/cron/scan-automations'
 import { Route as ApiPublicCronProcessRunsRouteImport } from './routes/api/public/cron/process-runs'
 import { Route as ApiPublicCronProcessCampaignsRouteImport } from './routes/api/public/cron/process-campaigns'
@@ -95,6 +96,12 @@ const AuthenticatedAutomationsIdRoute =
     path: '/automations/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicGoogleOauthCallbackRoute =
+  ApiPublicGoogleOauthCallbackRouteImport.update({
+    id: '/api/public/google-oauth/callback',
+    path: '/api/public/google-oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronScanAutomationsRoute =
   ApiPublicCronScanAutomationsRouteImport.update({
     id: '/api/public/cron/scan-automations',
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/process-campaigns': typeof ApiPublicCronProcessCampaignsRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
+  '/api/public/google-oauth/callback': typeof ApiPublicGoogleOauthCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -147,6 +155,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/process-campaigns': typeof ApiPublicCronProcessCampaignsRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
+  '/api/public/google-oauth/callback': typeof ApiPublicGoogleOauthCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -166,6 +175,7 @@ export interface FileRoutesById {
   '/api/public/cron/process-campaigns': typeof ApiPublicCronProcessCampaignsRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
+  '/api/public/google-oauth/callback': typeof ApiPublicGoogleOauthCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/process-campaigns'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
+    | '/api/public/google-oauth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/process-campaigns'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
+    | '/api/public/google-oauth/callback'
   id:
     | '__root__'
     | '/'
@@ -220,6 +232,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/process-campaigns'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
+    | '/api/public/google-oauth/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -229,6 +242,7 @@ export interface RootRouteChildren {
   ApiPublicCronProcessCampaignsRoute: typeof ApiPublicCronProcessCampaignsRoute
   ApiPublicCronProcessRunsRoute: typeof ApiPublicCronProcessRunsRoute
   ApiPublicCronScanAutomationsRoute: typeof ApiPublicCronScanAutomationsRoute
+  ApiPublicGoogleOauthCallbackRoute: typeof ApiPublicGoogleOauthCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -324,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAutomationsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/google-oauth/callback': {
+      id: '/api/public/google-oauth/callback'
+      path: '/api/public/google-oauth/callback'
+      fullPath: '/api/public/google-oauth/callback'
+      preLoaderRoute: typeof ApiPublicGoogleOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/scan-automations': {
       id: '/api/public/cron/scan-automations'
       path: '/api/public/cron/scan-automations'
@@ -384,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronProcessCampaignsRoute: ApiPublicCronProcessCampaignsRoute,
   ApiPublicCronProcessRunsRoute: ApiPublicCronProcessRunsRoute,
   ApiPublicCronScanAutomationsRoute: ApiPublicCronScanAutomationsRoute,
+  ApiPublicGoogleOauthCallbackRoute: ApiPublicGoogleOauthCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
