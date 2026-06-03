@@ -14,16 +14,289 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      app_settings: {
+        Row: {
+          church_address: string | null
+          church_name: string
+          google_mail_enabled: boolean
+          id: number
+          telegram_bot_token: string | null
+          telegram_chat_id: string | null
+          termii_api_key: string | null
+          termii_sender_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          church_address?: string | null
+          church_name?: string
+          google_mail_enabled?: boolean
+          id?: number
+          telegram_bot_token?: string | null
+          telegram_chat_id?: string | null
+          termii_api_key?: string | null
+          termii_sender_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          church_address?: string | null
+          church_name?: string
+          google_mail_enabled?: boolean
+          id?: number
+          telegram_bot_token?: string | null
+          telegram_chat_id?: string | null
+          termii_api_key?: string | null
+          termii_sender_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      automation_run_steps: {
+        Row: {
+          executed_at: string
+          id: string
+          message: string | null
+          node_id: string
+          node_kind: Database["public"]["Enums"]["channel_kind"]
+          payload: Json | null
+          run_id: string
+          status: Database["public"]["Enums"]["step_status"]
+        }
+        Insert: {
+          executed_at?: string
+          id?: string
+          message?: string | null
+          node_id: string
+          node_kind: Database["public"]["Enums"]["channel_kind"]
+          payload?: Json | null
+          run_id: string
+          status: Database["public"]["Enums"]["step_status"]
+        }
+        Update: {
+          executed_at?: string
+          id?: string
+          message?: string | null
+          node_id?: string
+          node_kind?: Database["public"]["Enums"]["channel_kind"]
+          payload?: Json | null
+          run_id?: string
+          status?: Database["public"]["Enums"]["step_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_run_steps_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "automation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_runs: {
+        Row: {
+          automation_id: string
+          completed_at: string | null
+          current_node_id: string | null
+          id: string
+          last_error: string | null
+          member_id: string
+          resume_at: string | null
+          started_at: string
+          status: Database["public"]["Enums"]["run_status"]
+          trigger_year: number
+        }
+        Insert: {
+          automation_id: string
+          completed_at?: string | null
+          current_node_id?: string | null
+          id?: string
+          last_error?: string | null
+          member_id: string
+          resume_at?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["run_status"]
+          trigger_year: number
+        }
+        Update: {
+          automation_id?: string
+          completed_at?: string | null
+          current_node_id?: string | null
+          id?: string
+          last_error?: string | null
+          member_id?: string
+          resume_at?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["run_status"]
+          trigger_year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_runs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          enabled: boolean
+          graph: Json
+          id: string
+          name: string
+          trigger_kind: Database["public"]["Enums"]["trigger_kind"]
+          trigger_offset_days: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          enabled?: boolean
+          graph?: Json
+          id?: string
+          name: string
+          trigger_kind: Database["public"]["Enums"]["trigger_kind"]
+          trigger_offset_days?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          enabled?: boolean
+          graph?: Json
+          id?: string
+          name?: string
+          trigger_kind?: Database["public"]["Enums"]["trigger_kind"]
+          trigger_offset_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      members: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string | null
+          date_of_birth: string | null
+          email: string | null
+          first_name: string
+          full_name: string
+          gender: Database["public"]["Enums"]["member_gender"]
+          id: string
+          notes: string | null
+          phone: string | null
+          tags: string[]
+          updated_at: string
+          wedding_anniversary: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          email?: string | null
+          first_name: string
+          full_name: string
+          gender?: Database["public"]["Enums"]["member_gender"]
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          tags?: string[]
+          updated_at?: string
+          wedding_anniversary?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          email?: string | null
+          first_name?: string
+          full_name?: string
+          gender?: Database["public"]["Enums"]["member_gender"]
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          tags?: string[]
+          updated_at?: string
+          wedding_anniversary?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
+      channel_kind: "sms" | "email" | "telegram" | "wait"
+      member_gender: "male" | "female" | "unspecified"
+      run_status: "pending" | "running" | "completed" | "failed" | "cancelled"
+      step_status: "success" | "failed" | "skipped"
+      trigger_kind: "birthday" | "anniversary"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +423,13 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+      channel_kind: ["sms", "email", "telegram", "wait"],
+      member_gender: ["male", "female", "unspecified"],
+      run_status: ["pending", "running", "completed", "failed", "cancelled"],
+      step_status: ["success", "failed", "skipped"],
+      trigger_kind: ["birthday", "anniversary"],
+    },
   },
 } as const
