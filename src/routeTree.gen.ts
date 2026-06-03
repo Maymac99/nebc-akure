@@ -20,6 +20,8 @@ import { Route as AuthenticatedAutomationsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedMembersNewRouteImport } from './routes/_authenticated/members.new'
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
 import { Route as AuthenticatedAutomationsIdRouteImport } from './routes/_authenticated/automations.$id'
+import { Route as ApiPublicCronScanAutomationsRouteImport } from './routes/api/public/cron/scan-automations'
+import { Route as ApiPublicCronProcessRunsRouteImport } from './routes/api/public/cron/process-runs'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -77,6 +79,18 @@ const AuthenticatedAutomationsIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedAutomationsRoute,
   } as any)
+const ApiPublicCronScanAutomationsRoute =
+  ApiPublicCronScanAutomationsRouteImport.update({
+    id: '/api/public/cron/scan-automations',
+    path: '/api/public/cron/scan-automations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicCronProcessRunsRoute =
+  ApiPublicCronProcessRunsRouteImport.update({
+    id: '/api/public/cron/process-runs',
+    path: '/api/public/cron/process-runs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +103,8 @@ export interface FileRoutesByFullPath {
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
+  '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -101,6 +117,8 @@ export interface FileRoutesByTo {
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
+  '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -115,6 +133,8 @@ export interface FileRoutesById {
   '/_authenticated/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/members/new': typeof AuthenticatedMembersNewRoute
+  '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
+  '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -129,6 +149,8 @@ export interface FileRouteTypes {
     | '/automations/$id'
     | '/members/$id'
     | '/members/new'
+    | '/api/public/cron/process-runs'
+    | '/api/public/cron/scan-automations'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -141,6 +163,8 @@ export interface FileRouteTypes {
     | '/automations/$id'
     | '/members/$id'
     | '/members/new'
+    | '/api/public/cron/process-runs'
+    | '/api/public/cron/scan-automations'
   id:
     | '__root__'
     | '/'
@@ -154,12 +178,16 @@ export interface FileRouteTypes {
     | '/_authenticated/automations/$id'
     | '/_authenticated/members/$id'
     | '/_authenticated/members/new'
+    | '/api/public/cron/process-runs'
+    | '/api/public/cron/scan-automations'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicCronProcessRunsRoute: typeof ApiPublicCronProcessRunsRoute
+  ApiPublicCronScanAutomationsRoute: typeof ApiPublicCronScanAutomationsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -241,6 +269,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAutomationsIdRouteImport
       parentRoute: typeof AuthenticatedAutomationsRoute
     }
+    '/api/public/cron/scan-automations': {
+      id: '/api/public/cron/scan-automations'
+      path: '/api/public/cron/scan-automations'
+      fullPath: '/api/public/cron/scan-automations'
+      preLoaderRoute: typeof ApiPublicCronScanAutomationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron/process-runs': {
+      id: '/api/public/cron/process-runs'
+      path: '/api/public/cron/process-runs'
+      fullPath: '/api/public/cron/process-runs'
+      preLoaderRoute: typeof ApiPublicCronProcessRunsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -294,6 +336,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicCronProcessRunsRoute: ApiPublicCronProcessRunsRoute,
+  ApiPublicCronScanAutomationsRoute: ApiPublicCronScanAutomationsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
