@@ -119,7 +119,7 @@ export const launchCampaign = createServerFn({ method: "POST" })
     if (c.status !== "draft" && c.status !== "scheduled") {
       throw new Error("Only draft or scheduled campaigns can be launched");
     }
-    const ids = await resolveAudience(context.supabase, c.audience, c.channel);
+    const ids = await resolveAudience(context.supabase, c.audience as any, c.channel);
     if (!ids.length) throw new Error("No matching recipients have a valid " + (c.channel === "sms" ? "phone" : "email"));
 
     // wipe and re-insert recipients

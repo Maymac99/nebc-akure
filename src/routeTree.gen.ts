@@ -16,12 +16,15 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedRunsRouteImport } from './routes/_authenticated/runs'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
+import { Route as AuthenticatedCampaignsIndexRouteImport } from './routes/_authenticated/campaigns.index'
 import { Route as AuthenticatedAutomationsIndexRouteImport } from './routes/_authenticated/automations.index'
 import { Route as AuthenticatedMembersNewRouteImport } from './routes/_authenticated/members.new'
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
+import { Route as AuthenticatedCampaignsIdRouteImport } from './routes/_authenticated/campaigns.$id'
 import { Route as AuthenticatedAutomationsIdRouteImport } from './routes/_authenticated/automations.$id'
 import { Route as ApiPublicCronScanAutomationsRouteImport } from './routes/api/public/cron/scan-automations'
 import { Route as ApiPublicCronProcessRunsRouteImport } from './routes/api/public/cron/process-runs'
+import { Route as ApiPublicCronProcessCampaignsRouteImport } from './routes/api/public/cron/process-campaigns'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -58,6 +61,12 @@ const AuthenticatedMembersIndexRoute =
     path: '/members/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCampaignsIndexRoute =
+  AuthenticatedCampaignsIndexRouteImport.update({
+    id: '/campaigns/',
+    path: '/campaigns/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAutomationsIndexRoute =
   AuthenticatedAutomationsIndexRouteImport.update({
     id: '/automations/',
@@ -74,6 +83,12 @@ const AuthenticatedMembersIdRoute = AuthenticatedMembersIdRouteImport.update({
   path: '/members/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCampaignsIdRoute =
+  AuthenticatedCampaignsIdRouteImport.update({
+    id: '/campaigns/$id',
+    path: '/campaigns/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAutomationsIdRoute =
   AuthenticatedAutomationsIdRouteImport.update({
     id: '/automations/$id',
@@ -92,6 +107,12 @@ const ApiPublicCronProcessRunsRoute =
     path: '/api/public/cron/process-runs',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCronProcessCampaignsRoute =
+  ApiPublicCronProcessCampaignsRouteImport.update({
+    id: '/api/public/cron/process-campaigns',
+    path: '/api/public/cron/process-campaigns',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -100,10 +121,13 @@ export interface FileRoutesByFullPath {
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
+  '/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
   '/automations/': typeof AuthenticatedAutomationsIndexRoute
+  '/campaigns/': typeof AuthenticatedCampaignsIndexRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
+  '/api/public/cron/process-campaigns': typeof ApiPublicCronProcessCampaignsRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
@@ -114,10 +138,13 @@ export interface FileRoutesByTo {
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
+  '/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
   '/automations': typeof AuthenticatedAutomationsIndexRoute
+  '/campaigns': typeof AuthenticatedCampaignsIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
+  '/api/public/cron/process-campaigns': typeof ApiPublicCronProcessCampaignsRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
@@ -130,10 +157,13 @@ export interface FileRoutesById {
   '/_authenticated/runs': typeof AuthenticatedRunsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/automations/$id': typeof AuthenticatedAutomationsIdRoute
+  '/_authenticated/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/members/new': typeof AuthenticatedMembersNewRoute
   '/_authenticated/automations/': typeof AuthenticatedAutomationsIndexRoute
+  '/_authenticated/campaigns/': typeof AuthenticatedCampaignsIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
+  '/api/public/cron/process-campaigns': typeof ApiPublicCronProcessCampaignsRoute
   '/api/public/cron/process-runs': typeof ApiPublicCronProcessRunsRoute
   '/api/public/cron/scan-automations': typeof ApiPublicCronScanAutomationsRoute
 }
@@ -146,10 +176,13 @@ export interface FileRouteTypes {
     | '/runs'
     | '/settings'
     | '/automations/$id'
+    | '/campaigns/$id'
     | '/members/$id'
     | '/members/new'
     | '/automations/'
+    | '/campaigns/'
     | '/members/'
+    | '/api/public/cron/process-campaigns'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
   fileRoutesByTo: FileRoutesByTo
@@ -160,10 +193,13 @@ export interface FileRouteTypes {
     | '/runs'
     | '/settings'
     | '/automations/$id'
+    | '/campaigns/$id'
     | '/members/$id'
     | '/members/new'
     | '/automations'
+    | '/campaigns'
     | '/members'
+    | '/api/public/cron/process-campaigns'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
   id:
@@ -175,10 +211,13 @@ export interface FileRouteTypes {
     | '/_authenticated/runs'
     | '/_authenticated/settings'
     | '/_authenticated/automations/$id'
+    | '/_authenticated/campaigns/$id'
     | '/_authenticated/members/$id'
     | '/_authenticated/members/new'
     | '/_authenticated/automations/'
+    | '/_authenticated/campaigns/'
     | '/_authenticated/members/'
+    | '/api/public/cron/process-campaigns'
     | '/api/public/cron/process-runs'
     | '/api/public/cron/scan-automations'
   fileRoutesById: FileRoutesById
@@ -187,6 +226,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicCronProcessCampaignsRoute: typeof ApiPublicCronProcessCampaignsRoute
   ApiPublicCronProcessRunsRoute: typeof ApiPublicCronProcessRunsRoute
   ApiPublicCronScanAutomationsRoute: typeof ApiPublicCronScanAutomationsRoute
 }
@@ -242,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMembersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/campaigns/': {
+      id: '/_authenticated/campaigns/'
+      path: '/campaigns'
+      fullPath: '/campaigns/'
+      preLoaderRoute: typeof AuthenticatedCampaignsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/automations/': {
       id: '/_authenticated/automations/'
       path: '/automations'
@@ -261,6 +308,13 @@ declare module '@tanstack/react-router' {
       path: '/members/$id'
       fullPath: '/members/$id'
       preLoaderRoute: typeof AuthenticatedMembersIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/campaigns/$id': {
+      id: '/_authenticated/campaigns/$id'
+      path: '/campaigns/$id'
+      fullPath: '/campaigns/$id'
+      preLoaderRoute: typeof AuthenticatedCampaignsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/automations/$id': {
@@ -284,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronProcessRunsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/process-campaigns': {
+      id: '/api/public/cron/process-campaigns'
+      path: '/api/public/cron/process-campaigns'
+      fullPath: '/api/public/cron/process-campaigns'
+      preLoaderRoute: typeof ApiPublicCronProcessCampaignsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -292,9 +353,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedAutomationsIdRoute: typeof AuthenticatedAutomationsIdRoute
+  AuthenticatedCampaignsIdRoute: typeof AuthenticatedCampaignsIdRoute
   AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
   AuthenticatedMembersNewRoute: typeof AuthenticatedMembersNewRoute
   AuthenticatedAutomationsIndexRoute: typeof AuthenticatedAutomationsIndexRoute
+  AuthenticatedCampaignsIndexRoute: typeof AuthenticatedCampaignsIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
 }
 
@@ -303,9 +366,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRunsRoute: AuthenticatedRunsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedAutomationsIdRoute: AuthenticatedAutomationsIdRoute,
+  AuthenticatedCampaignsIdRoute: AuthenticatedCampaignsIdRoute,
   AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
   AuthenticatedMembersNewRoute: AuthenticatedMembersNewRoute,
   AuthenticatedAutomationsIndexRoute: AuthenticatedAutomationsIndexRoute,
+  AuthenticatedCampaignsIndexRoute: AuthenticatedCampaignsIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
 }
 
@@ -316,6 +381,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicCronProcessCampaignsRoute: ApiPublicCronProcessCampaignsRoute,
   ApiPublicCronProcessRunsRoute: ApiPublicCronProcessRunsRoute,
   ApiPublicCronScanAutomationsRoute: ApiPublicCronScanAutomationsRoute,
 }
