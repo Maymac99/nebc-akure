@@ -146,7 +146,19 @@ function CampaignEditor() {
               <p className="text-xs text-muted-foreground">{(content.message ?? "").length} chars. Merge tags: {"{{first_name}}"}, {"{{full_name}}"}, {"{{title}}"}</p>
             </div>
           ) : (
-            <EmailBlockEditor value={content} onChange={setContent}/>
+            <div className="space-y-3">
+              <div className="max-w-md">
+                <Label>From name</Label>
+                <Input
+                  value={fromName}
+                  placeholder={(settings as any)?.from_name || (settings as any)?.church_name || "New Estate Baptist Church, Akure"}
+                  onChange={(e) => setFromName(e.target.value)}
+                  disabled={locked}
+                />
+                <p className="text-xs text-muted-foreground mt-1">Shown to recipients as the sender. Leave blank to use the default from Settings.</p>
+              </div>
+              <EmailBlockEditor value={content} onChange={setContent}/>
+            </div>
           )}
         </TabsContent>
 
