@@ -87,6 +87,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "NEBC CRM" },
       { name: "twitter:description", content: "Church Connect Plus is a CRM designed for churches to automate member communications." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/361a8e21-d612-4b0c-b410-9d64add5e9d2/id-preview-331a6497--6ca63b71-5eaa-4a29-a1a5-061a7d676de5.lovable.app-1780619373990.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/361a8e21-d612-4b0c-b410-9d64add5e9d2/id-preview-331a6497--6ca63b71-5eaa-4a29-a1a5-061a7d676de5.lovable.app-1780619373990.png" },
     ],
     links: [
       {
