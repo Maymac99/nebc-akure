@@ -11,6 +11,8 @@ export type BlockStyle = {
   fontWeight?: number | string;
 };
 
+export type SocialLink = { name: string; url: string; icon_url: string };
+
 export type EmailBlock =
   | { id: string; type: "heading"; text: string; level?: 1 | 2 | 3; align?: Align; color?: string; style?: BlockStyle }
   | { id: string; type: "text"; text: string; align?: Align; color?: string; style?: BlockStyle }
@@ -18,6 +20,8 @@ export type EmailBlock =
   | { id: string; type: "button"; text: string; href: string; bgColor?: string; color?: string; align?: Align; style?: BlockStyle }
   | { id: string; type: "divider"; color?: string; style?: BlockStyle }
   | { id: string; type: "spacer"; height?: number; style?: BlockStyle }
+  | { id: string; type: "social-follow"; links: SocialLink[]; align?: Align; iconSize?: number; gap?: number; style?: BlockStyle }
+  | { id: string; type: "social-share"; url: string; networks: ("facebook"|"twitter"|"linkedin"|"whatsapp"|"telegram"|"email")[]; align?: Align; iconSize?: number; gap?: number; style?: BlockStyle }
   | { id: string; type: "html"; html: string; style?: BlockStyle };
 
 export type BoxStyle = {
@@ -62,6 +66,12 @@ function esc(s: string = ""): string {
 }
 function nl2br(s: string): string { return esc(s).replace(/\n/g, "<br/>"); }
 
+/** If the value already contains HTML tags, return as-is; otherwise escape + nl2br. */
+function richText(s: string): string {
+  if (s == null) return "";
+  return /<[a-zA-Z][^>]*>/.test(s) ? s : nl2br(s);
+}
+
 function blockStyleCss(s?: BlockStyle): string {
   if (!s) return "";
   const p: string[] = [];
@@ -95,10 +105,10 @@ export function renderBlock(b: EmailBlock): string {
       const tag = `h${b.level ?? 1}`;
       const sizes = { 1: 28, 2: 22, 3: 18 } as const;
       const size = sizes[b.level ?? 1];
-      return `<${tag} style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:${size}px;font-weight:700;line-height:1.25;text-align:${b.align ?? "left"};color:${b.color ?? "#111111"}${ex}">${esc(b.text)}</${tag}>`;
+      return `<${tag} style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:${size}px;font-weight:700;line-height:1.25;text-align:${b.align ?? "left"};color:${b.color ?? "#111111"}${ex}">${richText(b.text)}</${tag}>`;
     }
     case "text":
-      return `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:16px;line-height:1.55;text-align:${b.align ?? "left"};color:${b.color ?? "#333333"}${ex}">${nl2br(b.text)}</p>`;
+      return `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:16px;line-height:1.55;text-align:${b.align ?? "left"};color:${b.color ?? "#333333"}${ex}">${richText(b.text)}</p>`;
     case "image": {
       const img = `<img src="${esc(b.src)}" alt="${esc(b.alt ?? "")}" width="${b.width ?? 560}" style="display:block;max-width:100%;height:auto;border:0;margin:${b.align === "center" ? "0 auto" : b.align === "right" ? "0 0 0 auto" : "0"}"/>`;
       const wrapped = b.href ? `<a href="${esc(b.href)}" target="_blank">${img}</a>` : img;
@@ -107,12 +117,38 @@ export function renderBlock(b: EmailBlock): string {
     case "button": {
       const bg = b.bgColor ?? "#2563eb";
       const color = b.color ?? "#ffffff";
-      return `<div style="text-align:${b.align ?? "left"};margin:0 0 16px${ex}"><a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:12px 24px;background:${bg};color:${color};font-family:Arial,sans-serif;font-size:16px;font-weight:600;text-decoration:none;border-radius:6px${ex}">${esc(b.text)}</a></div>`;
+      return `<div style="text-align:${b.align ?? "left"};margin:0 0 16px${ex}"><a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:12px 24px;background:${bg};color:${color};font-family:Arial,sans-serif;font-size:16px;font-weight:600;text-decoration:none;border-radius:6px${ex}">${richText(b.text)}</a></div>`;
     }
     case "divider":
       return `<hr style="border:0;border-top:1px solid ${b.color ?? "#e5e7eb"};margin:16px 0"/>`;
     case "spacer":
       return `<div style="height:${b.height ?? 24}px;line-height:${b.height ?? 24}px;font-size:1px">&nbsp;</div>`;
+    case "social-follow": {
+      const size = b.iconSize ?? 28;
+      const gap = b.gap ?? 10;
+      const items = (b.links ?? []).map((l) =>
+        `<a href="${esc(l.url)}" target="_blank" style="display:inline-block;margin:0 ${gap/2}px;text-decoration:none"><img src="${esc(l.icon_url)}" alt="${esc(l.name)}" width="${size}" height="${size}" style="display:inline-block;border:0;width:${size}px;height:${size}px"/></a>`
+      ).join("");
+      return `<div style="text-align:${b.align ?? "center"};margin:0 0 16px${ex}">${items}</div>`;
+    }
+    case "social-share": {
+      const size = b.iconSize ?? 28;
+      const gap = b.gap ?? 10;
+      const url = encodeURIComponent(b.url || "");
+      const map: Record<string,{href:string;icon:string;alt:string}> = {
+        facebook: { href: `https://www.facebook.com/sharer/sharer.php?u=${url}`, icon: "https://cdn-icons-png.flaticon.com/512/733/733547.png", alt: "Share on Facebook" },
+        twitter:  { href: `https://twitter.com/intent/tweet?url=${url}`, icon: "https://cdn-icons-png.flaticon.com/512/5968/5968830.png", alt: "Share on X" },
+        linkedin: { href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`, icon: "https://cdn-icons-png.flaticon.com/512/174/174857.png", alt: "Share on LinkedIn" },
+        whatsapp: { href: `https://api.whatsapp.com/send?text=${url}`, icon: "https://cdn-icons-png.flaticon.com/512/733/733585.png", alt: "Share on WhatsApp" },
+        telegram: { href: `https://t.me/share/url?url=${url}`, icon: "https://cdn-icons-png.flaticon.com/512/2111/2111646.png", alt: "Share on Telegram" },
+        email:    { href: `mailto:?body=${url}`, icon: "https://cdn-icons-png.flaticon.com/512/732/732200.png", alt: "Share via Email" },
+      };
+      const items = (b.networks ?? []).map((n) => {
+        const m = map[n]; if (!m) return "";
+        return `<a href="${m.href}" target="_blank" style="display:inline-block;margin:0 ${gap/2}px;text-decoration:none"><img src="${m.icon}" alt="${m.alt}" width="${size}" height="${size}" style="display:inline-block;border:0;width:${size}px;height:${size}px"/></a>`;
+      }).join("");
+      return `<div style="text-align:${b.align ?? "center"};margin:0 0 16px${ex}">${items}</div>`;
+    }
     case "html":
       return b.html ?? "";
   }
@@ -178,10 +214,12 @@ function plainTextFromContent(c: EmailContent): string {
   for (const row of c.rows ?? []) {
     for (const col of row.columns ?? []) {
       for (const b of col.blocks ?? []) {
-        if (b.type === "heading" || b.type === "text") out.push(b.text);
-        else if (b.type === "button") out.push(`${b.text}: ${b.href}`);
+        if (b.type === "heading" || b.type === "text") out.push(stripHtml(b.text));
+        else if (b.type === "button") out.push(`${stripHtml(b.text)}: ${b.href}`);
         else if (b.type === "image") out.push(b.alt || b.src);
         else if (b.type === "divider") out.push("----------");
+        else if (b.type === "social-follow") out.push((b.links ?? []).map((l) => `${l.name}: ${l.url}`).join("\n"));
+        else if (b.type === "social-share") out.push(`Share: ${b.url}`);
         else if (b.type === "html") out.push(stripHtml(b.html));
       }
     }
@@ -235,6 +273,8 @@ export function newBlock(type: EmailBlock["type"]): EmailBlock {
     case "button": return { id, type, text: "Visit our website", href: "https://example.com", align: "center" };
     case "divider": return { id, type };
     case "spacer": return { id, type, height: 24 };
+    case "social-follow": return { id, type, links: [], align: "center", iconSize: 28, gap: 10 };
+    case "social-share": return { id, type, url: "", networks: ["facebook","twitter","whatsapp","email"], align: "center", iconSize: 28, gap: 10 };
     case "html": return { id, type, html: "<p>Raw HTML…</p>" };
   }
 }

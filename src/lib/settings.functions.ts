@@ -18,6 +18,11 @@ const settingsInput = z.object({
   termii_sender_id: z.string().trim().max(40).optional().nullable(),
   telegram_bot_token: z.string().trim().max(200).optional().nullable(),
   telegram_chat_id: z.string().trim().max(80).optional().nullable(),
+  social_links: z.array(z.object({
+    name: z.string().trim().min(1).max(80),
+    url: z.string().trim().url().max(500),
+    icon_url: z.string().trim().url().max(500),
+  })).max(30).optional(),
 });
 
 export const updateSettings = createServerFn({ method: "POST" })

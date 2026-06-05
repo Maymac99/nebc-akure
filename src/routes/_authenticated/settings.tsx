@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { MessageSquare, Send, Church, Mail } from "lucide-react";
+import { MessageSquare, Send, Church, Mail, Share2, Plus, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -58,6 +58,9 @@ function SettingsPage() {
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
       telegram_chat_id: form.telegram_chat_id || null,
+      social_links: Array.isArray(form.social_links)
+        ? form.social_links.filter((l: any) => l && l.name && l.url && l.icon_url)
+        : [],
     }}),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["settings"] }); toast.success("Settings saved"); },
     onError: (e: Error) => toast.error(e.message),
@@ -84,6 +87,7 @@ function SettingsPage() {
           <TabsTrigger value="sms"><MessageSquare className="w-4 h-4 mr-2"/>SMS (Termii)</TabsTrigger>
           <TabsTrigger value="telegram"><Send className="w-4 h-4 mr-2"/>Telegram</TabsTrigger>
           <TabsTrigger value="gmail"><Mail className="w-4 h-4 mr-2"/>Gmail</TabsTrigger>
+          <TabsTrigger value="social"><Share2 className="w-4 h-4 mr-2"/>Social</TabsTrigger>
         </TabsList>
 
         <TabsContent value="church">
@@ -151,11 +155,77 @@ function SettingsPage() {
             )}
           </Card>
         </TabsContent>
+
+        <TabsContent value="social">
+          <Card className="p-6 space-y-4">
+            <p className="text-sm text-muted-foreground">
+              These social profiles are used by the email <b>Social Follow</b> block. Add as many as you like — name, link, and an icon image URL.
+            </p>
+            <SocialLinksForm
+              value={Array.isArray(form.social_links) ? form.social_links : []}
+              onChange={(v) => setForm({ ...form, social_links: v })}
+            />
+          </Card>
+        </TabsContent>
       </Tabs>
 
       <div className="flex justify-end">
         <Button onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save settings"}</Button>
       </div>
+    </div>
+  );
+}
+
+type SocialLinkRow = { name: string; url: string; icon_url: string };
+
+function SocialLinksForm({ value, onChange }: { value: SocialLinkRow[]; onChange: (v: SocialLinkRow[]) => void }) {
+  const update = (i: number, patch: Partial<SocialLinkRow>) => onChange(value.map((l, idx) => idx === i ? { ...l, ...patch } : l));
+  const remove = (i: number) => onChange(value.filter((_, idx) => idx !== i));
+  const add = () => onChange([...value, { name: "", url: "", icon_url: "" }]);
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir; if (j < 0 || j >= value.length) return;
+    const next = [...value]; [next[i], next[j]] = [next[j], next[i]]; onChange(next);
+  };
+  const presets: Record<string, string> = {
+    Facebook: "https://cdn-icons-png.flaticon.com/512/733/733547.png",
+    Instagram: "https://cdn-icons-png.flaticon.com/512/2111/2111463.png",
+    "X (Twitter)": "https://cdn-icons-png.flaticon.com/512/5968/5968830.png",
+    YouTube: "https://cdn-icons-png.flaticon.com/512/1384/1384060.png",
+    Telegram: "https://cdn-icons-png.flaticon.com/512/2111/2111646.png",
+    WhatsApp: "https://cdn-icons-png.flaticon.com/512/733/733585.png",
+    LinkedIn: "https://cdn-icons-png.flaticon.com/512/174/174857.png",
+    TikTok: "https://cdn-icons-png.flaticon.com/512/3046/3046121.png",
+  };
+  return (
+    <div className="space-y-3">
+      {value.length === 0 && <p className="text-xs text-muted-foreground">No social profiles yet. Click "Add link" to start.</p>}
+      {value.map((l, i) => (
+        <div key={i} className="border rounded-md p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">#{i + 1}</span>
+            <div className="flex gap-1">
+              <Button type="button" size="icon" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0}><ChevronUp className="w-4 h-4"/></Button>
+              <Button type="button" size="icon" variant="ghost" onClick={() => move(i, 1)} disabled={i === value.length - 1}><ChevronDown className="w-4 h-4"/></Button>
+              <Button type="button" size="icon" variant="ghost" onClick={() => remove(i)}><Trash2 className="w-4 h-4 text-destructive"/></Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <div className="space-y-1"><Label>Name</Label><Input value={l.name} placeholder="Facebook" onChange={(e) => update(i, { name: e.target.value })}/></div>
+            <div className="space-y-1"><Label>Link URL</Label><Input value={l.url} placeholder="https://facebook.com/yourpage" onChange={(e) => update(i, { url: e.target.value })}/></div>
+            <div className="space-y-1"><Label>Icon image URL</Label><Input value={l.icon_url} placeholder="https://…/icon.png" onChange={(e) => update(i, { icon_url: e.target.value })}/></div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] text-muted-foreground">Quick icons:</span>
+            {Object.entries(presets).map(([name, url]) => (
+              <button key={name} type="button" className="border rounded px-1.5 py-0.5 text-[10px] hover:bg-accent flex items-center gap-1"
+                onClick={() => update(i, { icon_url: url, name: l.name || name })}>
+                <img src={url} alt={name} className="w-3 h-3"/>{name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <Button type="button" variant="outline" onClick={add}><Plus className="w-4 h-4 mr-1"/>Add link</Button>
     </div>
   );
 }

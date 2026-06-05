@@ -21,6 +21,7 @@ export type Database = {
           from_name: string
           google_mail_enabled: boolean
           id: number
+          social_links: Json
           telegram_bot_token: string | null
           telegram_chat_id: string | null
           termii_api_key: string | null
@@ -33,6 +34,7 @@ export type Database = {
           from_name?: string
           google_mail_enabled?: boolean
           id?: number
+          social_links?: Json
           telegram_bot_token?: string | null
           telegram_chat_id?: string | null
           termii_api_key?: string | null
@@ -45,6 +47,7 @@ export type Database = {
           from_name?: string
           google_mail_enabled?: boolean
           id?: number
+          social_links?: Json
           telegram_bot_token?: string | null
           telegram_chat_id?: string | null
           termii_api_key?: string | null
