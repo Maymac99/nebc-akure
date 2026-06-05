@@ -53,7 +53,7 @@ function SettingsPage() {
     mutationFn: () => saveFn({ data: {
       church_name: form.church_name,
       church_address: form.church_address ?? "",
-      from_name: form.from_name || null,
+      from_name: form.from_name ?? "",
       termii_api_key: form.termii_api_key || null,
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
