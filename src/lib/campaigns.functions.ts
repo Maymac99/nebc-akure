@@ -16,7 +16,9 @@ const contentSchema = z.object({
   blocks: z.array(z.any()).optional(),
   bgColor: z.string().optional(),
   contentBgColor: z.string().optional(),
-});
+  rows: z.array(z.any()).optional(),
+  rawHtml: z.string().optional(),
+}).passthrough();
 
 const campaignInput = z.object({
   id: z.string().uuid().optional(),
