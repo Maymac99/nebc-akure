@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import type { EmailBlock, EmailColumn, EmailContent, EmailRow, BoxStyle } from "@/lib/email-blocks";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { EmailBlock, EmailColumn, EmailContent, EmailRow, BoxStyle, SocialLink } from "@/lib/email-blocks";
 import { newBlock, newColumn, newRow, normalizeContent, parseHtmlToRows, renderEmail, renderBlock } from "@/lib/email-blocks";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getSettings } from "@/lib/settings.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Heading1, Type as TypeIcon, Image as ImageIcon, MousePointerClick, Minus,
   StretchVertical, ChevronUp, ChevronDown, Trash2, Plus, Code2, Columns3, Rows3,
+  Share2, UsersRound, Bold, Italic, Underline as UnderlineIcon, Strikethrough,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,10 +25,11 @@ type Sel =
   | { kind: "block"; rowId: string; colId: string; blockId: string }
   | null;
 
-const BLOCK_TYPES = ["heading","text","image","button","divider","spacer","html"] as const;
+const BLOCK_TYPES = ["heading","text","image","button","divider","spacer","social-follow","social-share","html"] as const;
 const ICON: Record<EmailBlock["type"], any> = {
   heading: Heading1, text: TypeIcon, image: ImageIcon, button: MousePointerClick,
   divider: Minus, spacer: StretchVertical, html: Code2,
+  "social-follow": UsersRound, "social-share": Share2,
 };
 
 export function EmailBlockEditor({
@@ -35,6 +40,10 @@ export function EmailBlockEditor({
   const [sel, setSel] = useState<Sel>(null);
   const [tab, setTab] = useState<"design" | "html" | "preview">("design");
   const [htmlDraft, setHtmlDraft] = useState("");
+
+  const settingsFn = useServerFn(getSettings);
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => settingsFn() });
+  const defaultSocialLinks: SocialLink[] = ((settings as any)?.social_links ?? []) as SocialLink[];
 
   const preview = useMemo(() => renderEmail(content).html, [content]);
   useEffect(() => { if (tab === "html") setHtmlDraft(content.rawHtml ?? preview); }, [tab]);
@@ -65,6 +74,9 @@ export function EmailBlockEditor({
 
   const addBlock = (rowId: string, colId: string, type: EmailBlock["type"]) => {
     const b = newBlock(type);
+    if (b.type === "social-follow" && defaultSocialLinks.length > 0) {
+      (b as any).links = defaultSocialLinks;
+    }
     setRows(rows.map((r) => r.id !== rowId ? r : {
       ...r, columns: r.columns.map((c) => c.id !== colId ? c : { ...c, blocks: [...c.blocks, b] }),
     }));
@@ -192,7 +204,7 @@ export function EmailBlockEditor({
                 const block = col?.blocks.find((b) => b.id === sel.blockId);
                 if (!row || !col || !block) return null;
                 return (
-                  <BlockInspector block={block} onChange={(p) => patchBlock(row.id, col.id, block.id, p)}/>
+                  <BlockInspector block={block} onChange={(p) => patchBlock(row.id, col.id, block.id, p)} defaultSocialLinks={defaultSocialLinks}/>
                 );
               })()}
               <Separator/>
