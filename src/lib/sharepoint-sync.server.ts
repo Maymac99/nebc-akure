@@ -6,7 +6,7 @@ const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 
 // User-provided shared Excel URL.
 const SHARED_FILE_URL =
-  "https://testfutaedu-my.sharepoint.com/:x:/g/personal/adewuyisvg173964_futa_edu_ng/IQB5978tT0s7Q4-zK1V5x3PcAW9A7-H26Lp7ArFsi98JjEI";
+  "https://testfutaedu-my.sharepoint.com/:x:/g/personal/adewuyisvg173964_futa_edu_ng/IQB5978tT0s7Q4-zK1V5x3PcAfgqW92dNAHi-t2JBtuTcA4";
 
 function encodeSharingUrl(url: string): string {
   // Per Graph docs: u!{base64url(url) without padding}
