@@ -13,6 +13,7 @@ export const getSettings = createServerFn({ method: "GET" })
 const settingsInput = z.object({
   church_name: z.string().trim().min(1).max(200),
   church_address: z.string().trim().max(500).default(""),
+  from_name: z.string().trim().max(200).optional().nullable(),
   termii_api_key: z.string().trim().max(500).optional().nullable(),
   termii_sender_id: z.string().trim().max(40).optional().nullable(),
   telegram_bot_token: z.string().trim().max(200).optional().nullable(),

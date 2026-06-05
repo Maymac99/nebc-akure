@@ -25,6 +25,7 @@ const campaignInput = z.object({
   content: contentSchema,
   audience: audienceSchema,
   scheduled_at: z.string().datetime().optional().nullable(),
+  from_name: z.string().trim().max(200).optional().nullable(),
 });
 
 export const listCampaigns = createServerFn({ method: "GET" })
@@ -59,6 +60,7 @@ export const upsertCampaign = createServerFn({ method: "POST" })
       content: data.content,
       audience: data.audience,
       scheduled_at: data.scheduled_at || null,
+      from_name: data.from_name ?? null,
       created_by: context.userId,
     };
     if (data.id) {

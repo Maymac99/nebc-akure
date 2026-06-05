@@ -53,6 +53,7 @@ function SettingsPage() {
     mutationFn: () => saveFn({ data: {
       church_name: form.church_name,
       church_address: form.church_address ?? "",
+      from_name: form.from_name || null,
       termii_api_key: form.termii_api_key || null,
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
@@ -91,6 +92,11 @@ function SettingsPage() {
               <Input value={form.church_name} onChange={(e) => setForm({ ...form, church_name: e.target.value })}/></div>
             <div className="space-y-2"><Label>Address</Label>
               <Textarea rows={2} value={form.church_address ?? ""} onChange={(e) => setForm({ ...form, church_address: e.target.value })}/></div>
+            <div className="space-y-2"><Label>Email "From" name</Label>
+              <Input value={form.from_name ?? ""} placeholder="New Estate Baptist Church, Akure"
+                onChange={(e) => setForm({ ...form, from_name: e.target.value })}/>
+              <p className="text-xs text-muted-foreground">Recipients will see this name on outgoing campaign emails. Each campaign can override it.</p>
+            </div>
           </Card>
         </TabsContent>
 

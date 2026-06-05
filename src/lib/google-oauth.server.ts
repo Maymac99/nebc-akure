@@ -125,9 +125,17 @@ function buildRfc2822(from: string, to: string, subject: string, html: string): 
   ].join("\r\n");
 }
 
-export async function sendGmailAs(userId: string, to: string, subject: string, html: string): Promise<void> {
+function encodeFromName(name: string): string {
+  // RFC 2047 encoded-word for the display name; safe for unicode and commas.
+  return `=?UTF-8?B?${Buffer.from(name, "utf-8").toString("base64")}?=`;
+}
+
+export async function sendGmailAs(userId: string, to: string, subject: string, html: string, fromName?: string | null): Promise<void> {
   const { token, email } = await getValidAccessToken(userId);
-  const from = email ?? "me";
+  const addr = email ?? "me";
+  const from = fromName && fromName.trim()
+    ? `${encodeFromName(fromName.trim())} <${addr}>`
+    : addr;
   const raw = b64url(buildRfc2822(from, to, subject, html));
   const res = await fetch(GMAIL_SEND_URL, {
     method: "POST",
