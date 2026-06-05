@@ -364,7 +364,78 @@ function BoxStyleEditor({ value, onChange }: { value: BoxStyle; onChange: (s: Bo
   );
 }
 
-function BlockInspector({ block, onChange }: { block: EmailBlock; onChange: (p: Partial<EmailBlock>) => void }) {
+function RichTextEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const lastSet = useRef<string>("");
+  useEffect(() => {
+    if (ref.current && lastSet.current !== value && document.activeElement !== ref.current) {
+      ref.current.innerHTML = value || "";
+      lastSet.current = value || "";
+    }
+  }, [value]);
+  const cmd = (c: string, val?: string) => {
+    ref.current?.focus();
+    document.execCommand(c, false, val);
+    const html = ref.current?.innerHTML ?? "";
+    lastSet.current = html;
+    onChange(html);
+  };
+  const btn = "border rounded px-1.5 py-0.5 hover:bg-accent text-xs";
+  return (
+    <div className="space-y-1">
+      <div className="flex gap-1 flex-wrap items-center">
+        <button type="button" className={btn} onMouseDown={(e) => { e.preventDefault(); cmd("bold"); }}><Bold className="w-3 h-3"/></button>
+        <button type="button" className={btn} onMouseDown={(e) => { e.preventDefault(); cmd("italic"); }}><Italic className="w-3 h-3"/></button>
+        <button type="button" className={btn} onMouseDown={(e) => { e.preventDefault(); cmd("underline"); }}><UnderlineIcon className="w-3 h-3"/></button>
+        <button type="button" className={btn} onMouseDown={(e) => { e.preventDefault(); cmd("strikeThrough"); }}><Strikethrough className="w-3 h-3"/></button>
+        <input type="color" title="Text color" className="h-6 w-7 border rounded cursor-pointer"
+          onMouseDown={(e) => e.preventDefault()}
+          onChange={(e) => cmd("foreColor", e.target.value)} />
+        <button type="button" className={btn} title="Clear formatting"
+          onMouseDown={(e) => { e.preventDefault(); cmd("removeFormat"); }}>Clear</button>
+      </div>
+      <div
+        ref={ref}
+        contentEditable
+        suppressContentEditableWarning
+        className="border rounded-md p-2 min-h-[80px] text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+        onInput={(e) => { const h = (e.currentTarget as HTMLDivElement).innerHTML; lastSet.current = h; onChange(h); }}
+      />
+      <p className="text-[10px] text-muted-foreground">Highlight text to bold, italicize, underline, strike through, or color it.</p>
+    </div>
+  );
+}
+
+function SocialLinksEditor({ links, onChange }: { links: SocialLink[]; onChange: (l: SocialLink[]) => void }) {
+  const update = (i: number, patch: Partial<SocialLink>) => onChange(links.map((l, idx) => idx === i ? { ...l, ...patch } : l));
+  const remove = (i: number) => onChange(links.filter((_, idx) => idx !== i));
+  const add = () => onChange([...links, { name: "", url: "", icon_url: "" }]);
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir; if (j < 0 || j >= links.length) return;
+    const next = [...links]; [next[i], next[j]] = [next[j], next[i]]; onChange(next);
+  };
+  return (
+    <div className="space-y-2">
+      {links.length === 0 && <p className="text-xs text-muted-foreground">No links yet.</p>}
+      {links.map((l, i) => (
+        <div key={i} className="border rounded-md p-2 space-y-1.5">
+          <div className="flex items-center gap-1">
+            <span className="text-[10px] text-muted-foreground flex-1">#{i + 1}</span>
+            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-0.5 disabled:opacity-30"><ChevronUp className="w-3 h-3"/></button>
+            <button type="button" onClick={() => move(i, 1)} disabled={i === links.length - 1} className="p-0.5 disabled:opacity-30"><ChevronDown className="w-3 h-3"/></button>
+            <button type="button" onClick={() => remove(i)} className="p-0.5"><Trash2 className="w-3 h-3 text-destructive"/></button>
+          </div>
+          <Input placeholder="Name (Facebook)" value={l.name} onChange={(e) => update(i, { name: e.target.value })}/>
+          <Input placeholder="Link URL" value={l.url} onChange={(e) => update(i, { url: e.target.value })}/>
+          <Input placeholder="Icon image URL" value={l.icon_url} onChange={(e) => update(i, { icon_url: e.target.value })}/>
+        </div>
+      ))}
+      <Button type="button" size="sm" variant="outline" onClick={add}><Plus className="w-3 h-3 mr-1"/>Add link</Button>
+    </div>
+  );
+}
+
+function BlockInspector({ block, onChange, defaultSocialLinks = [] }: { block: EmailBlock; onChange: (p: Partial<EmailBlock>) => void; defaultSocialLinks?: SocialLink[] }) {
   const t = block.type;
   const bs = (block as any).style ?? {};
   const setStyle = (p: Partial<NonNullable<(typeof block)["style"]>>) => onChange({ style: { ...bs, ...p } } as any);
@@ -374,13 +445,13 @@ function BlockInspector({ block, onChange }: { block: EmailBlock; onChange: (p: 
       {(t === "heading" || t === "text") && (
         <>
           <Label>Text</Label>
-          <Textarea rows={t === "heading" ? 2 : 5} value={(block as any).text} onChange={(e) => onChange({ text: e.target.value } as any)}/>
+          <RichTextEditor value={(block as any).text} onChange={(v) => onChange({ text: v } as any)}/>
           <Label>Align</Label>
           <Select value={(block as any).align ?? "left"} onValueChange={(v) => onChange({ align: v as any } as any)}>
             <SelectTrigger><SelectValue/></SelectTrigger>
             <SelectContent><SelectItem value="left">Left</SelectItem><SelectItem value="center">Center</SelectItem><SelectItem value="right">Right</SelectItem></SelectContent>
           </Select>
-          <Label>Color</Label>
+          <Label>Default color</Label>
           <Input type="color" value={(block as any).color ?? "#111111"} onChange={(e) => onChange({ color: e.target.value } as any)}/>
           {t === "heading" && (
             <>
@@ -403,10 +474,16 @@ function BlockInspector({ block, onChange }: { block: EmailBlock; onChange: (p: 
       )}
       {t === "button" && (
         <>
-          <Label>Label</Label><Input value={(block as any).text} onChange={(e) => onChange({ text: e.target.value } as any)}/>
+          <Label>Label</Label>
+          <RichTextEditor value={(block as any).text} onChange={(v) => onChange({ text: v } as any)}/>
           <Label>URL</Label><Input value={(block as any).href} onChange={(e) => onChange({ href: e.target.value } as any)}/>
           <Label>Background</Label><Input type="color" value={(block as any).bgColor ?? "#2563eb"} onChange={(e) => onChange({ bgColor: e.target.value } as any)}/>
           <Label>Text color</Label><Input type="color" value={(block as any).color ?? "#ffffff"} onChange={(e) => onChange({ color: e.target.value } as any)}/>
+          <Label>Align</Label>
+          <Select value={(block as any).align ?? "left"} onValueChange={(v) => onChange({ align: v as any } as any)}>
+            <SelectTrigger><SelectValue/></SelectTrigger>
+            <SelectContent><SelectItem value="left">Left</SelectItem><SelectItem value="center">Center</SelectItem><SelectItem value="right">Right</SelectItem></SelectContent>
+          </Select>
         </>
       )}
       {t === "spacer" && (
@@ -415,10 +492,60 @@ function BlockInspector({ block, onChange }: { block: EmailBlock; onChange: (p: 
       {t === "divider" && (
         <><Label>Color</Label><Input type="color" value={(block as any).color ?? "#e5e7eb"} onChange={(e) => onChange({ color: e.target.value } as any)}/></>
       )}
+      {t === "social-follow" && (
+        <>
+          <Label>Align</Label>
+          <Select value={(block as any).align ?? "center"} onValueChange={(v) => onChange({ align: v as any } as any)}>
+            <SelectTrigger><SelectValue/></SelectTrigger>
+            <SelectContent><SelectItem value="left">Left</SelectItem><SelectItem value="center">Center</SelectItem><SelectItem value="right">Right</SelectItem></SelectContent>
+          </Select>
+          <div className="grid grid-cols-2 gap-2">
+            <div><Label>Icon size</Label><Input type="number" value={(block as any).iconSize ?? 28} onChange={(e) => onChange({ iconSize: Number(e.target.value) } as any)}/></div>
+            <div><Label>Gap</Label><Input type="number" value={(block as any).gap ?? 10} onChange={(e) => onChange({ gap: Number(e.target.value) } as any)}/></div>
+          </div>
+          <div className="flex items-center justify-between">
+            <Label>Links</Label>
+            <Button type="button" size="sm" variant="ghost" disabled={defaultSocialLinks.length === 0}
+              onClick={() => onChange({ links: defaultSocialLinks } as any)}>Load from Settings</Button>
+          </div>
+          <SocialLinksEditor links={(block as any).links ?? []} onChange={(l) => onChange({ links: l } as any)}/>
+        </>
+      )}
+      {t === "social-share" && (
+        <>
+          <Label>URL to share</Label>
+          <Input placeholder="https://example.com/post" value={(block as any).url ?? ""} onChange={(e) => onChange({ url: e.target.value } as any)}/>
+          <Label>Align</Label>
+          <Select value={(block as any).align ?? "center"} onValueChange={(v) => onChange({ align: v as any } as any)}>
+            <SelectTrigger><SelectValue/></SelectTrigger>
+            <SelectContent><SelectItem value="left">Left</SelectItem><SelectItem value="center">Center</SelectItem><SelectItem value="right">Right</SelectItem></SelectContent>
+          </Select>
+          <div className="grid grid-cols-2 gap-2">
+            <div><Label>Icon size</Label><Input type="number" value={(block as any).iconSize ?? 28} onChange={(e) => onChange({ iconSize: Number(e.target.value) } as any)}/></div>
+            <div><Label>Gap</Label><Input type="number" value={(block as any).gap ?? 10} onChange={(e) => onChange({ gap: Number(e.target.value) } as any)}/></div>
+          </div>
+          <Label>Networks</Label>
+          <div className="grid grid-cols-2 gap-1 text-xs">
+            {(["facebook","twitter","linkedin","whatsapp","telegram","email"] as const).map((n) => {
+              const checked = ((block as any).networks ?? []).includes(n);
+              return (
+                <label key={n} className="flex items-center gap-1.5 border rounded px-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={checked} onChange={(e) => {
+                    const cur: string[] = (block as any).networks ?? [];
+                    const next = e.target.checked ? [...cur, n] : cur.filter((x) => x !== n);
+                    onChange({ networks: next } as any);
+                  }}/>
+                  <span className="capitalize">{n}</span>
+                </label>
+              );
+            })}
+          </div>
+        </>
+      )}
       {t === "html" && (
         <><Label>HTML</Label><Textarea rows={8} className="font-mono text-xs" value={(block as any).html} onChange={(e) => onChange({ html: e.target.value } as any)}/></>
       )}
-      {t !== "spacer" && t !== "divider" && t !== "html" && (
+      {(t === "heading" || t === "text" || t === "button" || t === "image") && (
         <>
           <Separator/>
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Typography</p>
