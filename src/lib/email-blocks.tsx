@@ -3,18 +3,27 @@
 
 export type Align = "left" | "center" | "right";
 
+export type BlockStyle = {
+  marginTop?: number;
+  marginBottom?: number;
+  fontSize?: number;
+  fontFamily?: string;
+  fontWeight?: number | string;
+};
+
 export type EmailBlock =
-  | { id: string; type: "heading"; text: string; level?: 1 | 2 | 3; align?: Align; color?: string }
-  | { id: string; type: "text"; text: string; align?: Align; color?: string }
-  | { id: string; type: "image"; src: string; alt?: string; width?: number; align?: Align; href?: string }
-  | { id: string; type: "button"; text: string; href: string; bgColor?: string; color?: string; align?: Align }
-  | { id: string; type: "divider"; color?: string }
-  | { id: string; type: "spacer"; height?: number }
-  | { id: string; type: "html"; html: string };
+  | { id: string; type: "heading"; text: string; level?: 1 | 2 | 3; align?: Align; color?: string; style?: BlockStyle }
+  | { id: string; type: "text"; text: string; align?: Align; color?: string; style?: BlockStyle }
+  | { id: string; type: "image"; src: string; alt?: string; width?: number; align?: Align; href?: string; style?: BlockStyle }
+  | { id: string; type: "button"; text: string; href: string; bgColor?: string; color?: string; align?: Align; style?: BlockStyle }
+  | { id: string; type: "divider"; color?: string; style?: BlockStyle }
+  | { id: string; type: "spacer"; height?: number; style?: BlockStyle }
+  | { id: string; type: "html"; html: string; style?: BlockStyle };
 
 export type BoxStyle = {
   bgColor?: string;
   padding?: number;
+  margin?: number;
   borderWidth?: number;
   borderColor?: string;
   borderRadius?: number;
@@ -53,6 +62,17 @@ function esc(s: string = ""): string {
 }
 function nl2br(s: string): string { return esc(s).replace(/\n/g, "<br/>"); }
 
+function blockStyleCss(s?: BlockStyle): string {
+  if (!s) return "";
+  const p: string[] = [];
+  if (typeof s.marginTop === "number") p.push(`margin-top:${s.marginTop}px`);
+  if (typeof s.marginBottom === "number") p.push(`margin-bottom:${s.marginBottom}px`);
+  if (typeof s.fontSize === "number") p.push(`font-size:${s.fontSize}px`);
+  if (s.fontFamily) p.push(`font-family:${s.fontFamily}`);
+  if (s.fontWeight !== undefined) p.push(`font-weight:${s.fontWeight}`);
+  return p.join(";");
+}
+
 /** Ensure content has a rows[] shape. Wraps legacy `blocks` into one row. */
 export function normalizeContent(c: EmailContent | null | undefined): EmailContent {
   const base: EmailContent = c ? { ...c } : {};
@@ -68,24 +88,26 @@ export function normalizeContent(c: EmailContent | null | undefined): EmailConte
 }
 
 export function renderBlock(b: EmailBlock): string {
+  const extra = blockStyleCss((b as any).style);
+  const ex = extra ? `;${extra}` : "";
   switch (b.type) {
     case "heading": {
       const tag = `h${b.level ?? 1}`;
       const sizes = { 1: 28, 2: 22, 3: 18 } as const;
       const size = sizes[b.level ?? 1];
-      return `<${tag} style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:${size}px;font-weight:700;line-height:1.25;text-align:${b.align ?? "left"};color:${b.color ?? "#111111"}">${esc(b.text)}</${tag}>`;
+      return `<${tag} style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:${size}px;font-weight:700;line-height:1.25;text-align:${b.align ?? "left"};color:${b.color ?? "#111111"}${ex}">${esc(b.text)}</${tag}>`;
     }
     case "text":
-      return `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:16px;line-height:1.55;text-align:${b.align ?? "left"};color:${b.color ?? "#333333"}">${nl2br(b.text)}</p>`;
+      return `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:16px;line-height:1.55;text-align:${b.align ?? "left"};color:${b.color ?? "#333333"}${ex}">${nl2br(b.text)}</p>`;
     case "image": {
       const img = `<img src="${esc(b.src)}" alt="${esc(b.alt ?? "")}" width="${b.width ?? 560}" style="display:block;max-width:100%;height:auto;border:0;margin:${b.align === "center" ? "0 auto" : b.align === "right" ? "0 0 0 auto" : "0"}"/>`;
       const wrapped = b.href ? `<a href="${esc(b.href)}" target="_blank">${img}</a>` : img;
-      return `<div style="text-align:${b.align ?? "left"};margin:0 0 16px">${wrapped}</div>`;
+      return `<div style="text-align:${b.align ?? "left"};margin:0 0 16px${ex}">${wrapped}</div>`;
     }
     case "button": {
       const bg = b.bgColor ?? "#2563eb";
       const color = b.color ?? "#ffffff";
-      return `<div style="text-align:${b.align ?? "left"};margin:0 0 16px"><a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:12px 24px;background:${bg};color:${color};font-family:Arial,sans-serif;font-size:16px;font-weight:600;text-decoration:none;border-radius:6px">${esc(b.text)}</a></div>`;
+      return `<div style="text-align:${b.align ?? "left"};margin:0 0 16px${ex}"><a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:12px 24px;background:${bg};color:${color};font-family:Arial,sans-serif;font-size:16px;font-weight:600;text-decoration:none;border-radius:6px${ex}">${esc(b.text)}</a></div>`;
     }
     case "divider":
       return `<hr style="border:0;border-top:1px solid ${b.color ?? "#e5e7eb"};margin:16px 0"/>`;
@@ -101,6 +123,7 @@ function boxStyleCss(s?: BoxStyle): string {
   const parts: string[] = [];
   if (s.bgColor) parts.push(`background:${s.bgColor}`);
   if (typeof s.padding === "number") parts.push(`padding:${s.padding}px`);
+  if (typeof s.margin === "number") parts.push(`margin:${s.margin}px`);
   if (s.borderWidth && s.borderColor) parts.push(`border:${s.borderWidth}px solid ${s.borderColor}`);
   if (typeof s.borderRadius === "number") parts.push(`border-radius:${s.borderRadius}px`);
   return parts.join(";");
