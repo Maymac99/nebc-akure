@@ -52,7 +52,8 @@ async function processOneCampaign(c: any, settings: any) {
         const { html } = renderEmail(merged);
         if (!html) throw new Error("Empty email");
         const subject = (merged.subject ?? c.name) || "(no subject)";
-        await sendGmailAs(c.created_by, member.email, subject, html);
+        const fromName = c.from_name || settings?.from_name || settings?.church_name || null;
+        await sendGmailAs(c.created_by, member.email, subject, html, fromName);
       }
       await supabaseAdmin.from("campaign_recipients").update({
         status: "sent", sent_at: new Date().toISOString(), error: null,

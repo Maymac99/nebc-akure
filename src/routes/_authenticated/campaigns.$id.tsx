@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { getCampaign, upsertCampaign, launchCampaign, cancelCampaign, previewAudience } from "@/lib/campaigns.functions";
 import { listMembers } from "@/lib/members.functions";
+import { getSettings } from "@/lib/settings.functions";
 import { EmailBlockEditor } from "@/components/email-block-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,12 +34,15 @@ function CampaignEditor() {
   const cancelFn = useServerFn(cancelCampaign);
   const previewFn = useServerFn(previewAudience);
   const listMembersFn = useServerFn(listMembers);
+  const getSettingsFn = useServerFn(getSettings);
 
   const { data, isLoading } = useQuery({ queryKey: ["campaign", id], queryFn: () => getFn({ data: { id } }) });
   const { data: members } = useQuery({ queryKey: ["members"], queryFn: () => listMembersFn() });
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => getSettingsFn() });
 
   const [name, setName] = useState("");
   const [content, setContent] = useState<any>({});
+  const [fromName, setFromName] = useState<string>("");
   const [audience, setAudience] = useState<Audience>({ mode: "all", tags: [], include_ids: [], exclude_ids: [] });
   const [audienceCount, setAudienceCount] = useState<number | null>(null);
   const [scheduledAt, setScheduledAt] = useState<string>("");
@@ -47,6 +51,7 @@ function CampaignEditor() {
     if (!data?.campaign) return;
     setName(data.campaign.name);
     setContent(data.campaign.content ?? {});
+    setFromName((data.campaign as any).from_name ?? "");
     setAudience(data.campaign.audience as Audience);
     setScheduledAt(data.campaign.scheduled_at ? new Date(data.campaign.scheduled_at).toISOString().slice(0, 16) : "");
   }, [data?.campaign?.id]);
@@ -64,6 +69,7 @@ function CampaignEditor() {
   const save = useMutation({
     mutationFn: () => saveFn({ data: {
       id, name, channel: channel!, content, audience,
+      from_name: fromName || null,
       scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
     } as any }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["campaign", id] }); qc.invalidateQueries({ queryKey: ["campaigns"] }); toast.success("Saved"); },
@@ -140,7 +146,19 @@ function CampaignEditor() {
               <p className="text-xs text-muted-foreground">{(content.message ?? "").length} chars. Merge tags: {"{{first_name}}"}, {"{{full_name}}"}, {"{{title}}"}</p>
             </div>
           ) : (
-            <EmailBlockEditor value={content} onChange={setContent}/>
+            <div className="space-y-3">
+              <div className="max-w-md">
+                <Label>From name</Label>
+                <Input
+                  value={fromName}
+                  placeholder={(settings as any)?.from_name || (settings as any)?.church_name || "New Estate Baptist Church, Akure"}
+                  onChange={(e) => setFromName(e.target.value)}
+                  disabled={locked}
+                />
+                <p className="text-xs text-muted-foreground mt-1">Shown to recipients as the sender. Leave blank to use the default from Settings.</p>
+              </div>
+              <EmailBlockEditor value={content} onChange={setContent}/>
+            </div>
           )}
         </TabsContent>
 

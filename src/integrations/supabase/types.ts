@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           church_address: string | null
           church_name: string
+          from_name: string
           google_mail_enabled: boolean
           id: number
           telegram_bot_token: string | null
@@ -29,6 +30,7 @@ export type Database = {
         Insert: {
           church_address?: string | null
           church_name?: string
+          from_name?: string
           google_mail_enabled?: boolean
           id?: number
           telegram_bot_token?: string | null
@@ -40,6 +42,7 @@ export type Database = {
         Update: {
           church_address?: string | null
           church_name?: string
+          from_name?: string
           google_mail_enabled?: boolean
           id?: number
           telegram_bot_token?: string | null
@@ -235,6 +238,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           failed_count: number
+          from_name: string | null
           id: string
           last_error: string | null
           name: string
@@ -253,6 +257,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           failed_count?: number
+          from_name?: string | null
           id?: string
           last_error?: string | null
           name: string
@@ -271,6 +276,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           failed_count?: number
+          from_name?: string | null
           id?: string
           last_error?: string | null
           name?: string

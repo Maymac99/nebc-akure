@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EmailBlock, EmailColumn, EmailContent, EmailRow, BoxStyle } from "@/lib/email-blocks";
-import { newBlock, newColumn, newRow, normalizeContent, parseHtmlToRows, renderEmail } from "@/lib/email-blocks";
+import { newBlock, newColumn, newRow, normalizeContent, parseHtmlToRows, renderEmail, renderBlock } from "@/lib/email-blocks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -277,24 +277,29 @@ function ColumnCanvas({
   const active = selected?.kind === "column" && selected.colId === col.id;
   const style: React.CSSProperties = {
     background: col.style?.bgColor, padding: col.style?.padding ?? 8,
+    margin: col.style?.margin,
     border: col.style?.borderWidth ? `${col.style.borderWidth}px solid ${col.style.borderColor ?? "#000"}` : undefined,
     borderRadius: col.style?.borderRadius,
   };
   return (
     <div className={`rounded-sm ${active ? "ring-2 ring-primary" : "ring-1 ring-dashed ring-border"}`} style={style}
          onClick={(e) => { e.stopPropagation(); onSelect({ kind: "column", rowId: row.id, colId: col.id }); }}>
-      <div className="space-y-1">
+      <div className="space-y-2">
         {col.blocks.length === 0 && <p className="text-[11px] text-muted-foreground text-center py-2">Empty column</p>}
         {col.blocks.map((b, i) => {
-          const Icon = ICON[b.type]; const isActive = selected?.kind === "block" && selected.blockId === b.id;
+          const Icon = ICON[b.type];
+          const isActive = selected?.kind === "block" && selected.blockId === b.id;
           return (
-            <div key={b.id} className={`flex items-center gap-1 border rounded px-1.5 py-1 bg-card text-xs cursor-pointer ${isActive ? "ring-2 ring-primary" : ""}`}
-                 onClick={(e) => { e.stopPropagation(); onSelect({ kind: "block", rowId: row.id, colId: col.id, blockId: b.id }); }}>
-              <Icon className="w-3 h-3 text-muted-foreground"/>
-              <span className="flex-1 truncate">{blockLabel(b)}</span>
-              <button onClick={(e) => { e.stopPropagation(); onMoveBlock(row.id, col.id, b.id, -1); }} disabled={i === 0} className="disabled:opacity-30"><ChevronUp className="w-3 h-3"/></button>
-              <button onClick={(e) => { e.stopPropagation(); onMoveBlock(row.id, col.id, b.id, 1); }} disabled={i === col.blocks.length - 1} className="disabled:opacity-30"><ChevronDown className="w-3 h-3"/></button>
-              <button onClick={(e) => { e.stopPropagation(); onRemoveBlock(row.id, col.id, b.id); }}><Trash2 className="w-3 h-3 text-destructive"/></button>
+            <div key={b.id}
+              className={`group relative rounded border ${isActive ? "ring-2 ring-primary border-primary" : "border-transparent hover:border-border"} cursor-pointer`}
+              onClick={(e) => { e.stopPropagation(); onSelect({ kind: "block", rowId: row.id, colId: col.id, blockId: b.id }); }}>
+              <div className="absolute -top-2 right-1 z-10 hidden group-hover:flex gap-0.5 bg-background border rounded shadow-sm">
+                <span className="px-1 py-0.5 text-[9px] text-muted-foreground flex items-center gap-1"><Icon className="w-2.5 h-2.5"/>{b.type}</span>
+                <button onClick={(e) => { e.stopPropagation(); onMoveBlock(row.id, col.id, b.id, -1); }} disabled={i === 0} className="p-0.5 disabled:opacity-30"><ChevronUp className="w-3 h-3"/></button>
+                <button onClick={(e) => { e.stopPropagation(); onMoveBlock(row.id, col.id, b.id, 1); }} disabled={i === col.blocks.length - 1} className="p-0.5 disabled:opacity-30"><ChevronDown className="w-3 h-3"/></button>
+                <button onClick={(e) => { e.stopPropagation(); onRemoveBlock(row.id, col.id, b.id); }} className="p-0.5"><Trash2 className="w-3 h-3 text-destructive"/></button>
+              </div>
+              <div dangerouslySetInnerHTML={{ __html: renderBlock(b) }} />
             </div>
           );
         })}
@@ -335,6 +340,8 @@ function BoxStyleEditor({ value, onChange }: { value: BoxStyle; onChange: (s: Bo
       <Input type="color" value={value.bgColor ?? "#ffffff"} onChange={(e) => set({ bgColor: e.target.value })}/>
       <Label>Padding (px)</Label>
       <Input type="number" value={value.padding ?? 8} onChange={(e) => set({ padding: Number(e.target.value) })}/>
+      <Label>Margin (px)</Label>
+      <Input type="number" value={value.margin ?? 0} onChange={(e) => set({ margin: Number(e.target.value) })}/>
       <Label>Border width (px)</Label>
       <Input type="number" value={value.borderWidth ?? 0} onChange={(e) => set({ borderWidth: Number(e.target.value) })}/>
       <Label>Border color</Label>
@@ -347,6 +354,8 @@ function BoxStyleEditor({ value, onChange }: { value: BoxStyle; onChange: (s: Bo
 
 function BlockInspector({ block, onChange }: { block: EmailBlock; onChange: (p: Partial<EmailBlock>) => void }) {
   const t = block.type;
+  const bs = (block as any).style ?? {};
+  const setStyle = (p: Partial<NonNullable<(typeof block)["style"]>>) => onChange({ style: { ...bs, ...p } } as any);
   return (
     <div className="space-y-2">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{t}</p>
@@ -397,6 +406,47 @@ function BlockInspector({ block, onChange }: { block: EmailBlock; onChange: (p: 
       {t === "html" && (
         <><Label>HTML</Label><Textarea rows={8} className="font-mono text-xs" value={(block as any).html} onChange={(e) => onChange({ html: e.target.value } as any)}/></>
       )}
+      {t !== "spacer" && t !== "divider" && t !== "html" && (
+        <>
+          <Separator/>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Typography</p>
+          <Label>Font size (px)</Label>
+          <Input type="number" value={bs.fontSize ?? ""} placeholder="auto" onChange={(e) => setStyle({ fontSize: e.target.value ? Number(e.target.value) : undefined })}/>
+          <Label>Font family</Label>
+          <Select value={bs.fontFamily ?? "inherit"} onValueChange={(v) => setStyle({ fontFamily: v === "inherit" ? undefined : v })}>
+            <SelectTrigger><SelectValue/></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="inherit">Default</SelectItem>
+              <SelectItem value="Arial, sans-serif">Arial</SelectItem>
+              <SelectItem value="Helvetica, Arial, sans-serif">Helvetica</SelectItem>
+              <SelectItem value="Georgia, serif">Georgia</SelectItem>
+              <SelectItem value="'Times New Roman', Times, serif">Times New Roman</SelectItem>
+              <SelectItem value="'Courier New', monospace">Courier New</SelectItem>
+              <SelectItem value="Verdana, Geneva, sans-serif">Verdana</SelectItem>
+              <SelectItem value="Tahoma, Geneva, sans-serif">Tahoma</SelectItem>
+              <SelectItem value="'Trebuchet MS', sans-serif">Trebuchet MS</SelectItem>
+            </SelectContent>
+          </Select>
+          <Label>Font weight</Label>
+          <Select value={String(bs.fontWeight ?? "")} onValueChange={(v) => setStyle({ fontWeight: v ? Number(v) : undefined })}>
+            <SelectTrigger><SelectValue placeholder="default"/></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="300">Light (300)</SelectItem>
+              <SelectItem value="400">Regular (400)</SelectItem>
+              <SelectItem value="500">Medium (500)</SelectItem>
+              <SelectItem value="600">Semibold (600)</SelectItem>
+              <SelectItem value="700">Bold (700)</SelectItem>
+              <SelectItem value="800">Extra-bold (800)</SelectItem>
+            </SelectContent>
+          </Select>
+        </>
+      )}
+      <Separator/>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">Spacing</p>
+      <Label>Margin top (px)</Label>
+      <Input type="number" value={bs.marginTop ?? ""} placeholder="0" onChange={(e) => setStyle({ marginTop: e.target.value ? Number(e.target.value) : undefined })}/>
+      <Label>Margin bottom (px)</Label>
+      <Input type="number" value={bs.marginBottom ?? ""} placeholder="0" onChange={(e) => setStyle({ marginBottom: e.target.value ? Number(e.target.value) : undefined })}/>
     </div>
   );
 }
