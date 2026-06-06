@@ -2,35 +2,48 @@
 import * as XLSX from "xlsx";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
-
 // User-provided shared Excel URL.
 const SHARED_FILE_URL =
   "https://testfutaedu-my.sharepoint.com/:x:/g/personal/adewuyisvg173964_futa_edu_ng/IQB5978tT0s7Q4-zK1V5x3PcAfgqW92dNAHi-t2JBtuTcA4";
 
-function encodeSharingUrl(url: string): string {
-  // Per Graph docs: u!{base64url(url) without padding}
-  const b64 = Buffer.from(url, "utf-8").toString("base64");
-  return "u!" + b64.replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-");
-}
-
-function gwHeaders() {
-  const lk = process.env.LOVABLE_API_KEY;
-  const sk = process.env.MICROSOFT_SHAREPOINT_API_KEY;
-  if (!lk) throw new Error("LOVABLE_API_KEY missing");
-  if (!sk) throw new Error("MICROSOFT_SHAREPOINT_API_KEY missing — connect SharePoint in Connectors.");
-  return { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": sk };
-}
-
+// Download an anonymously-shared SharePoint/OneDrive file by following the
+// redirect chain manually while harvesting the tenantanon FedAuth cookie.
+// No SharePoint connector / auth required as long as the link is "Anyone with the link".
 async function downloadExcel(): Promise<ArrayBuffer> {
-  const shareId = encodeSharingUrl(SHARED_FILE_URL);
-  const url = `${GATEWAY}/shares/${shareId}/driveItem/content`;
-  const res = await fetch(url, { headers: gwHeaders() });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`SharePoint download failed (${res.status}): ${body.slice(0, 200)}`);
+  const jar = new Map<string, string>();
+  const applyCookies = (headers: Headers) => {
+    const list = typeof headers.getSetCookie === "function" ? headers.getSetCookie() : [];
+    for (const c of list) {
+      const [pair] = c.split(";");
+      const i = pair.indexOf("=");
+      if (i > 0) jar.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+    }
+  };
+  const cookieHeader = () => Array.from(jar, ([k, v]) => `${k}=${v}`).join("; ");
+
+  let url = SHARED_FILE_URL + "?download=1";
+  for (let i = 0; i < 12; i++) {
+    const res = await fetch(url, {
+      redirect: "manual",
+      headers: {
+        ...(jar.size ? { cookie: cookieHeader() } : {}),
+        "user-agent": "Mozilla/5.0 (compatible; ChurchCRM/1.0)",
+      },
+    });
+    applyCookies(res.headers);
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) throw new Error(`SharePoint redirect missing Location header (status ${res.status})`);
+      url = new URL(loc, url).toString();
+      continue;
+    }
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`SharePoint download failed (${res.status}): ${body.slice(0, 200)}`);
+    }
+    return await res.arrayBuffer();
   }
-  return await res.arrayBuffer();
+  throw new Error("SharePoint download failed: too many redirects");
 }
 
 type RawRow = Record<string, string | number | undefined | null>;
@@ -39,6 +52,8 @@ function normPhone(p: unknown): string {
   if (p == null) return "";
   let s = String(p).trim().replace(/\D/g, "");
   if (s.startsWith("0")) s = "234" + s.slice(1);
+  // Nigerian mobile numbers stored without the leading 0 (Excel strips it).
+  if (s.length === 10 && !s.startsWith("234")) s = "234" + s;
   return s;
 }
 function pick(r: RawRow, keys: string[]): string {
@@ -96,8 +111,8 @@ function parseRows(rows: RawRow[]): ParsedMember[] {
     const dob = parseDate(pick(r, ["date of birth","birth","dob","birthday"]));
     const anniv = parseDate(pick(r, ["anniversary","wedding"]));
     const address = pick(r, ["address","location"]) || null;
-    const tagsRaw = pick(r, ["tag","tags","group","category"]);
-    const tags = tagsRaw ? tagsRaw.split(/[,;|]/).map((t) => t.trim()).filter(Boolean).slice(0, 20) : [];
+    const tagsRaw = pick(r, ["tag","tags","group","category","department","unit"]);
+    const tags = tagsRaw ? tagsRaw.split(/[,;|\/]/).map((t) => t.trim()).filter(Boolean).slice(0, 20) : [];
     out.push({
       full_name, first_name, gender,
       phone: phone || null,
