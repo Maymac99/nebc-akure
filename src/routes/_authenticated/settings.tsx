@@ -121,6 +121,23 @@ function SettingsPage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="whatsapp">
+          <Card className="p-6 space-y-4">
+            <p className="text-sm text-muted-foreground">Whatsapp messages  Add your API keys</p>
+            <div className="space-y-2"><Label>Whatsapp API key</Label>
+              <Input type="password" value={form.whatsapp_api_key ?? ""} onChange={(e) => setForm({ ...form, whatsapp_api_key: e.target.value })}/></div>
+            <div className="space-y-2"><Label>Gateway URL</Label>
+              <Input value={form.whatsapp_gateway_url ?? ""} placeholder="" onChange={(e) => setForm({ ...form, whatsapp_gateway_url: e.target.value })}/></div>
+            <div className="border-t pt-4 space-y-2">
+              <Label>Send a test Message</Label>
+              <div className="flex gap-2">
+                <Input placeholder="Phone (e.g. 08137729634)" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}/>
+                <Button variant="outline" disabled={!testPhone || test.isPending} onClick={() => test.mutate("sms")}>Send test</Button>
+              </div>
+            </div>
+          </Card>
+        </TabsContent>        
+
         <TabsContent value="telegram">
           <Card className="p-6 space-y-4">
             <p className="text-sm text-muted-foreground">Internal notifications are posted to a Telegram group via your bot. Create a bot with @BotFather, add it to your group, and paste the token + chat ID.</p>
