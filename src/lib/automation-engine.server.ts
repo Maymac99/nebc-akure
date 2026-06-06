@@ -153,6 +153,14 @@ async function runOneStep(run: any, settings: any) {
       const msg = applyMergeTags(node.data?.message ?? "", member);
       await sendSms(settings, member.phone, msg);
       stepMessage = `Sent SMS to ${member.phone}`;
+    } else if (node.type === "whatsapp") {
+      const { success, error } = await sendWhatsApp(
+        member.phone || "",
+        applyMergeTags((node.data as any).message || "", member)
+      );
+      if (!success) {
+        return { success: false, error: error || "WhatsApp send failed" };
+      }
     } else if (node.type === "telegram") {
       const html = applyMergeTags(node.data?.html ?? "", {
         ...member,
