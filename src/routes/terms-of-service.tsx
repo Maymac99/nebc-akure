@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/terms-of-service")({
   head: () => ({
-    meta: [{ title: "Terms of Service — NEBC CRM" }],
+    meta: [{ title: "Terms of Service — NEBC Akure CRM" }],
   }),
   component: TermsOfService,
 });
