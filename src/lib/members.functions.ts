@@ -14,6 +14,11 @@ const memberInput = z.object({
   address: z.string().trim().max(500).optional().nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
   tags: z.array(z.string().trim().min(1).max(50)).max(20).default([]),
+  unit: z.string().trim().max(200).optional().nullable(),
+  workplace: z.string().trim().max(200).optional().nullable(),
+  marital_status: z.string().trim().max(40).optional().nullable(),
+  department: z.string().trim().max(200).optional().nullable(),
+  membership_class: z.string().trim().max(100).optional().nullable(),
 });
 
 export const listMembers = createServerFn({ method: "GET" })
@@ -48,6 +53,11 @@ export const upsertMember = createServerFn({ method: "POST" })
       phone: data.phone || null,
       address: data.address || null,
       notes: data.notes || null,
+      unit: data.unit || null,
+      workplace: data.workplace || null,
+      marital_status: data.marital_status || null,
+      department: data.department || null,
+      membership_class: data.membership_class || null,
       created_by: context.userId,
     };
     if (data.id) {
@@ -81,6 +91,11 @@ export const bulkInsertMembers = createServerFn({ method: "POST" })
       phone: m.phone || null,
       address: m.address || null,
       notes: m.notes || null,
+      unit: m.unit || null,
+      workplace: m.workplace || null,
+      marital_status: m.marital_status || null,
+      department: m.department || null,
+      membership_class: m.membership_class || null,
       created_by: context.userId,
     }));
     const { error, count } = await context.supabase.from("members").insert(rows, { count: "exact" });
