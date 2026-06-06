@@ -45,11 +45,11 @@ export const testIntegration = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: s, error } = await context.supabase.from("app_settings").select("*").eq("id", 1).single();
     if (error || !s) throw new Error("Settings not found");
-    const { sendSms, sendTelegram, sendWhatsapp } = await import("./channels.server");
+    const { sendSms, sendTelegram, sendWhatsApp } = await import("./channels.server");
     if (data.channel === "sms") {
       await sendSms(s, data.to, `Test message from ${s.church_name}.`);
     } else if(data.channel === "whatsapp"){
-      await sendWhatsapp(s, data.to, `Test message from ${s.church_name}.`);
+      await sendWhatsApp(s, data.to, `Test message from ${s.church_name}.`);
     }else {
       await sendTelegram(s, `<b>Test notification</b>\nFrom ${s.church_name}.`);
     }
