@@ -68,21 +68,34 @@ function pick(r: RawRow, keys: string[]): string {
 }
 function parseDate(s: string): string | null {
   if (!s) return null;
+  // We only keep month + day. Year is normalized to 2000 (a leap year so 02-29 is valid).
+  const mkMD = (mm: number, dd: number): string | null => {
+    if (!mm || !dd || mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+    return `2000-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`;
+  };
   // Excel serial date number?
   const n = Number(s);
   if (!isNaN(n) && n > 20000 && n < 60000) {
     const d = XLSX.SSF.parse_date_code(n);
-    if (d) return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;
+    if (d) return mkMD(d.m, d.d);
   }
+  // dd/mm or dd-mm (no year)
+  let m = s.match(/^(\d{1,2})[\/\-\s](\d{1,2})$/);
+  if (m) return mkMD(Number(m[2]), Number(m[1]));
+  // dd/mm/yyyy or dd-mm-yyyy — drop the year
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m) return mkMD(Number(m[2]), Number(m[1]));
+  // "12 March" / "March 12" / "12-Mar"
+  const months = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  const lower = s.toLowerCase();
+  const mi = months.findIndex((mo) => lower.includes(mo));
+  if (mi >= 0) {
+    const dm = lower.match(/\d{1,2}/);
+    if (dm) return mkMD(mi + 1, Number(dm[0]));
+  }
+  // Fallback: let Date parse it but discard the year
   const d = new Date(s);
-  if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-  // dd/mm/yyyy or dd-mm-yyyy
-  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-  if (m) {
-    const [_, dd, mm, yy] = m;
-    const yyyy = yy.length === 2 ? `20${yy}` : yy;
-    return `${yyyy}-${mm.padStart(2,"0")}-${dd.padStart(2,"0")}`;
-  }
+  if (!isNaN(d.getTime())) return mkMD(d.getMonth() + 1, d.getDate());
   return null;
 }
 
