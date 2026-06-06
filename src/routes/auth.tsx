@@ -110,12 +110,12 @@ function AuthPage() {
             {mode === "signin" ? "Create one" : "Sign in"}
           </button>
         </p>
-      </Card>
-      <p className="text-xs text-muted-foreground text-center mt-4">
+        <p className="text-xs text-muted-foreground text-center mt-4">
   By signing in, you agree to our{" "}
   <a href="/terms-of-service" className="underline">Terms</a> and{" "}
   <a href="/privacy-policy" className="underline">Privacy Policy</a>.
 </p>
+      </Card>
     </div>
   );
 }
