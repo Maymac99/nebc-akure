@@ -8,14 +8,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Cake, Heart, Phone, Mail, Pencil, Trash2, Upload, Download, RefreshCw } from "lucide-react";
+import { Eye, Plus, Search, Cake, Heart, Phone, Mail, Pencil, Trash2, Upload, Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import Papa from "papaparse";
+
+  // 1. Import the modal at the top
+import { MemberProfileModal } from "@/components/member-profile-modal";
 
 export const Route = createFileRoute("/_authenticated/members/")({
   head: () => ({ meta: [{ title: "Members — Church CRM" }] }),
   component: MembersPage,
 });
+
+
+
 
 function MembersPage() {
   const list = useServerFn(listMembers);
@@ -26,6 +32,15 @@ function MembersPage() {
   const { data, isLoading } = useQuery({ queryKey: ["members"], queryFn: () => list() });
   const [q, setQ] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  // 2. Add state for modal
+const [selectedMember, setSelectedMember] = useState<typeof data[0] | null>(null);
+const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // 3. Add handler function
+const handleViewProfile = (member: typeof data[0]) => {
+  setSelectedMember(member);
+  setIsModalOpen(true);
+};
 
   const syncMut = useMutation({
     mutationFn: () => syncSp({}),
@@ -133,7 +148,7 @@ function MembersPage() {
         )}
         {filtered.map((m) => (
           <div key={m.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-            <div className="flex-1">
+            <div className="flex-1 cursor-pointer" onClick={() => handleViewProfile(m)}>
               <div className="flex items-center gap-2">
                 <p className="font-medium">{m.full_name}</p>
                 {(m.tags ?? []).map((t) => <Badge key={t} variant="secondary" className="text-xs">{t}</Badge>)}
@@ -146,6 +161,9 @@ function MembersPage() {
               </div>
             </div>
             <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => handleViewProfile(m)}>
+                <Eye className="w-4 h-4"/>
+              </Button>
               <Link to="/members/$id" params={{ id: m.id }}><Button size="icon" variant="ghost"><Pencil className="w-4 h-4"/></Button></Link>
               <Button size="icon" variant="ghost" onClick={() => { if (confirm(`Delete ${m.full_name}?`)) delMut.mutate(m.id); }}>
                 <Trash2 className="w-4 h-4 text-destructive"/>
@@ -154,6 +172,12 @@ function MembersPage() {
           </div>
         ))}
       </Card>
+      <MemberProfileModal
+        member={selectedMember}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onEdit={(member) => navigate({ to: `/members/${member.id}` })}
+      />
     </div>
   );
 }
