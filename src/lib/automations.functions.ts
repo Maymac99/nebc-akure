@@ -21,7 +21,8 @@ const automationInput = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().max(500).optional().nullable(),
   enabled: z.boolean(),
-  trigger_kind: z.enum(["birthday", "anniversary"]),
+  trigger_kind: z.enum(["birthday", "anniversary", "tag_added", "tag_removed", "member_joined", "custom"]),
+  trigger_condition: z.string().optional(),
   trigger_offset_days: z.number().int().min(-30).max(30),
   graph: graphSchema,
 });
