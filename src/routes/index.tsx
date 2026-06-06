@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Church, Users, MessageSquare, Calendar, Bell, Mail, Smartphone, BarChart3, ArrowRight, CheckCircle } from "lucide-react";
+import { Church, Users, MessageSquare, Calendar, Bell, Mail, Smartphone, BarChart3, ArrowRight, CheckCircle, ShieldCheck, Zap } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,102 +34,95 @@ function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
+    <div className="min-h-screen bg-white">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200">
+      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-purple-600 to-purple-700 text-white">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
               <Church className="w-6 h-6" />
             </div>
-            <span className="text-xl font-bold text-slate-900">Church CRM</span>
+            <span className="text-xl font-bold tracking-tight text-slate-900">Church CRM</span>
+          </div>
+          <div className="hidden md:flex items-center gap-8">
+            <a href="#features" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Features</a>
+            <a href="#automation" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Automation</a>
+            <a href="#dashboard" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Dashboard</a>
           </div>
           <div className="flex items-center gap-4">
-            <a href="#features" className="text-slate-600 hover:text-slate-900 font-medium transition">Features</a>
-            <a href="#automation" className="text-slate-600 hover:text-slate-900 font-medium transition">Automation</a>
-            <Button onClick={handleGoToDashboard} className="bg-purple-600 hover:bg-purple-700">
+            <Button variant="ghost" onClick={handleGoToDashboard} className="text-slate-600">
               Sign In
+            </Button>
+            <Button onClick={handleGoToDashboard} className="shadow-lg shadow-primary/20">
+              Get Started
             </Button>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-32">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <h1 className="text-5xl md:text-6xl font-bold text-slate-900 leading-tight">
-                Care for Your Church Family with <span className="bg-gradient-to-r from-purple-600 to-purple-700 bg-clip-text text-transparent">Modern Technology</span>
-              </h1>
-              <p className="text-xl text-slate-600 leading-relaxed">
-                Manage your church members, automate birthday and anniversary celebrations, and keep your congregation connected through personalized messages across multiple channels.
-              </p>
+      <section className="relative overflow-hidden pt-16 pb-32">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent -z-10" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center space-y-8 max-w-4xl mx-auto mb-20">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium border border-primary/20">
+              <Zap className="w-4 h-4" />
+              <span>Smart Church Management</span>
             </div>
-
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button 
-                onClick={handleGoToDashboard}
-                size="lg"
-                className="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-6 px-8 text-lg rounded-lg flex items-center gap-2"
-              >
-                Go to Dashboard <ArrowRight className="w-5 h-5" />
+            <h1 className="text-5xl md:text-7xl font-extrabold text-slate-900 tracking-tight leading-[1.1]">
+              The Heart of Your <span className="text-primary">Church Community</span> in One Place
+            </h1>
+            <p className="text-xl text-slate-600 leading-relaxed max-w-2xl mx-auto">
+              Empower your ministry with a beautiful CRM designed for connection. Manage members, automate celebrations, and stay in touch across all channels.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Button onClick={handleGoToDashboard} size="lg" className="h-14 px-8 text-lg font-semibold rounded-xl w-full sm:w-auto shadow-xl shadow-primary/20">
+                Go to Dashboard <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
-              <Button 
-                variant="outline"
-                size="lg"
-                className="border-2 border-slate-300 hover:border-purple-600 hover:text-purple-600 font-semibold py-6 px-8 text-lg rounded-lg"
-              >
-                Learn More
+              <Button variant="outline" size="lg" className="h-14 px-8 text-lg font-semibold rounded-xl w-full sm:w-auto border-slate-200">
+                View Features
               </Button>
-            </div>
-
-            <div className="flex items-center gap-8 pt-4">
-              <div className="space-y-1">
-                <p className="text-3xl font-bold text-slate-900">146+</p>
-                <p className="text-sm text-slate-600">Active Members</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-3xl font-bold text-slate-900">1</p>
-                <p className="text-sm text-slate-600">Automation Active</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-3xl font-bold text-slate-900">3</p>
-                <p className="text-sm text-slate-600">Upcoming Celebrations</p>
-              </div>
             </div>
           </div>
 
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-r from-purple-200 to-blue-200 rounded-2xl blur-3xl opacity-30"></div>
-            <div className="relative bg-gradient-to-br from-purple-50 to-blue-50 rounded-2xl p-8 border border-purple-200">
-              <div className="space-y-6">
-                <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-purple-100">
-                  <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center">
-                    <Users className="w-6 h-6 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-slate-900">Member Directory</p>
-                    <p className="text-sm text-slate-600">Organized & searchable</p>
+          {/* Dashboard Preview */}
+          <div id="dashboard" className="relative max-w-6xl mx-auto">
+            <div className="absolute -inset-4 bg-gradient-to-tr from-primary/20 to-purple-200/20 blur-2xl -z-10 rounded-[2.5rem]" />
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+              <div className="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center gap-2">
+                <div className="flex gap-1.5">
+                  <div className="w-3 h-3 rounded-full bg-red-400" />
+                  <div className="w-3 h-3 rounded-full bg-amber-400" />
+                  <div className="w-3 h-3 rounded-full bg-emerald-400" />
+                </div>
+                <div className="flex-1 text-center">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-white border border-slate-200 text-xs text-slate-400">
+                    <ShieldCheck className="w-3 h-3" />
+                    nebcrm.lovable.app/dashboard
                   </div>
                 </div>
-                <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-purple-100">
-                  <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                    <Bell className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-slate-900">Smart Reminders</p>
-                    <p className="text-sm text-slate-600">Never miss celebrations</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-purple-100">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
-                    <MessageSquare className="w-6 h-6 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-slate-900">Multi-Channel Messages</p>
-                    <p className="text-sm text-slate-600">Email, SMS & Telegram</p>
-                  </div>
+              </div>
+              <img 
+                src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=2426" 
+                alt="Dashboard Preview" 
+                className="w-full object-cover"
+              />
+              {/* Overlaying a mock of the actual dashboard for verification */}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-white via-white/80 to-transparent pt-32 pb-8 px-8 text-center">
+                <p className="text-sm font-medium text-slate-500 mb-4 uppercase tracking-widest">Trusted Admin Interface</p>
+                <div className="flex flex-wrap justify-center gap-12">
+                   <div className="text-center">
+                     <p className="text-2xl font-bold text-slate-900">146</p>
+                     <p className="text-xs text-slate-500 uppercase">Members</p>
+                   </div>
+                   <div className="text-center">
+                     <p className="text-2xl font-bold text-slate-900">1</p>
+                     <p className="text-xs text-slate-500 uppercase">Automation</p>
+                   </div>
+                   <div className="text-center">
+                     <p className="text-2xl font-bold text-slate-900">3</p>
+                     <p className="text-xs text-slate-500 uppercase">Celebrations</p>
+                   </div>
                 </div>
               </div>
             </div>
@@ -137,293 +130,119 @@ function Index() {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="bg-white py-20 md:py-32 border-t border-slate-200">
+      {/* Features Grid */}
+      <section id="features" className="py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900">Powerful Features for Modern Churches</h2>
-            <p className="text-xl text-slate-600 max-w-2xl mx-auto">Everything you need to manage your congregation and automate member communications in one beautiful platform.</p>
+          <div className="text-center mb-16 space-y-4">
+            <h2 className="text-3xl md:text-5xl font-bold text-slate-900 tracking-tight">Everything Your Ministry Needs</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Built specifically for the needs of New Estate Baptist Church, Akure.</p>
           </div>
-
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="p-8 rounded-xl border border-slate-200 hover:border-purple-300 hover:shadow-lg transition-all group">
-              <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Users className="w-7 h-7 text-purple-600" />
+            <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-6">
+                <Users className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Member Management</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Maintain a comprehensive directory of all church members with custom fields for birthdays, anniversaries, contact information, and group assignments.
-              </p>
-              <ul className="space-y-2">
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Searchable directory
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Custom fields & tags
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Bulk import/export
-                </li>
-              </ul>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Unified Directory</h3>
+              <p className="text-slate-600 leading-relaxed">Complete member profiles with contact details, tags, and celebration dates. Searchable and organized.</p>
             </div>
-
-            {/* Feature 2 */}
-            <div className="p-8 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-lg transition-all group">
-              <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Calendar className="w-7 h-7 text-blue-600" />
+            <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-6">
+                <Zap className="w-6 h-6 text-blue-600" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Automated Celebrations</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Automatically send personalized birthday and anniversary messages to your members. Never miss an important celebration again.
-              </p>
-              <ul className="space-y-2">
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Birthday automations
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Anniversary reminders
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Customizable messages
-                </li>
-              </ul>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Smart Automations</h3>
+              <p className="text-slate-600 leading-relaxed">Trigger workflows for birthdays and anniversaries. Set it once and let the system handle the rest.</p>
             </div>
-
-            {/* Feature 3 */}
-            <div className="p-8 rounded-xl border border-slate-200 hover:border-green-300 hover:shadow-lg transition-all group">
-              <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-green-100 to-green-200 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <MessageSquare className="w-7 h-7 text-green-600" />
+            <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center mb-6">
+                <MessageSquare className="w-6 h-6 text-emerald-600" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Multi-Channel Messaging</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Send messages across multiple channels: internal Telegram notifications, member emails, and SMS alerts. Keep everyone informed.
-              </p>
-              <ul className="space-y-2">
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Telegram notifications
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Email campaigns
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  SMS messaging
-                </li>
-              </ul>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="p-8 rounded-xl border border-slate-200 hover:border-orange-300 hover:shadow-lg transition-all group">
-              <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Bell className="w-7 h-7 text-orange-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Smart Notifications</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Get internal Telegram alerts for important events and celebrations. Keep your admin team in sync with real-time notifications.
-              </p>
-              <ul className="space-y-2">
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Real-time alerts
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Telegram integration
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Customizable triggers
-                </li>
-              </ul>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="p-8 rounded-xl border border-slate-200 hover:border-red-300 hover:shadow-lg transition-all group">
-              <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <BarChart3 className="w-7 h-7 text-red-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Analytics & Reports</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Track member engagement, automation performance, and communication history. Make data-driven decisions for your ministry.
-              </p>
-              <ul className="space-y-2">
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Engagement metrics
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Run history
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Performance reports
-                </li>
-              </ul>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="p-8 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-lg transition-all group">
-              <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-indigo-100 to-indigo-200 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Mail className="w-7 h-7 text-indigo-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Campaign Management</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Create and schedule targeted campaigns to reach specific groups within your congregation. Personalize every message.
-              </p>
-              <ul className="space-y-2">
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Scheduled campaigns
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Group targeting
-                </li>
-                <li className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  Message templates
-                </li>
-              </ul>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Multi-Channel Reach</h3>
+              <p className="text-slate-600 leading-relaxed">Connect via Telegram for internal alerts, and reach members via personalized Email and SMS messages.</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Automation Workflow Section */}
-      <section id="automation" className="bg-gradient-to-b from-slate-50 to-white py-20 md:py-32">
+      {/* Automation Workflow */}
+      <section id="automation" className="py-24 bg-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center space-y-4 mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900">How Automation Works</h2>
-            <p className="text-xl text-slate-600 max-w-2xl mx-auto">A seamless workflow that keeps your church connected and your admin team informed.</p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 md:p-12">
-            <div className="grid md:grid-cols-4 gap-6 md:gap-4">
-              {/* Step 1 */}
-              <div className="relative">
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-600 to-purple-700 flex items-center justify-center text-white font-bold text-xl mb-4">
-                    1
+          <div className="grid md:grid-cols-2 gap-16 items-center">
+            <div className="space-y-8">
+              <h2 className="text-3xl md:text-5xl font-bold text-slate-900 tracking-tight">How Your <span className="text-primary">Automation</span> Works</h2>
+              <div className="space-y-6">
+                <div className="flex gap-4">
+                  <div className="flex-none w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">1</div>
+                  <div>
+                    <h4 className="font-bold text-slate-900">Celebration Detection</h4>
+                    <p className="text-slate-600">The system scans your directory daily for birthdays and wedding anniversaries.</p>
                   </div>
-                  <h3 className="font-bold text-slate-900 mb-2">Birthday/Anniversary</h3>
-                  <p className="text-sm text-slate-600">System detects upcoming celebrations from member data</p>
                 </div>
-                <div className="hidden md:block absolute top-8 -right-3 w-6 h-1 bg-gradient-to-r from-purple-600 to-transparent"></div>
-              </div>
-
-              {/* Step 2 */}
-              <div className="relative">
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center text-white font-bold text-xl mb-4">
-                    2
+                <div className="flex gap-4">
+                  <div className="flex-none w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">2</div>
+                  <div>
+                    <h4 className="font-bold text-slate-900">Internal Telegram Notification</h4>
+                    <p className="text-slate-600">Admin team gets an instant alert to prepare for the day's celebrations.</p>
                   </div>
-                  <h3 className="font-bold text-slate-900 mb-2">Telegram Alert</h3>
-                  <p className="text-sm text-slate-600">Admin team receives instant notification on Telegram</p>
                 </div>
-                <div className="hidden md:block absolute top-8 -right-3 w-6 h-1 bg-gradient-to-r from-blue-600 to-transparent"></div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="relative">
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-green-600 to-green-700 flex items-center justify-center text-white font-bold text-xl mb-4">
-                    3
+                <div className="flex gap-4">
+                  <div className="flex-none w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">3</div>
+                  <div>
+                    <h4 className="font-bold text-slate-900">Multi-Channel Delivery</h4>
+                    <p className="text-slate-600">Personalized messages are sent automatically via Email and SMS to the celebrants.</p>
                   </div>
-                  <h3 className="font-bold text-slate-900 mb-2">Email & SMS</h3>
-                  <p className="text-sm text-slate-600">Personalized messages sent to member via email and SMS</p>
-                </div>
-                <div className="hidden md:block absolute top-8 -right-3 w-6 h-1 bg-gradient-to-r from-green-600 to-transparent"></div>
-              </div>
-
-              {/* Step 4 */}
-              <div className="relative">
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-orange-600 to-orange-700 flex items-center justify-center text-white font-bold text-xl mb-4">
-                    4
-                  </div>
-                  <h3 className="font-bold text-slate-900 mb-2">Logged & Tracked</h3>
-                  <p className="text-sm text-slate-600">All communications recorded in run history</p>
                 </div>
               </div>
             </div>
-
-            <div className="mt-12 p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200">
-              <p className="text-slate-700 leading-relaxed">
-                <strong>Example:</strong> On June 11th, when a member's birthday arrives, the system automatically sends a Telegram notification to your admin team, then delivers a personalized birthday email and SMS to the member. Everything is logged for your records and future reference.
-              </p>
+            <div className="relative">
+               <div className="bg-slate-900 rounded-3xl p-8 shadow-2xl shadow-primary/20">
+                 <div className="space-y-4">
+                   <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                     <p className="text-xs text-primary font-bold uppercase mb-1">Telegram Alert</p>
+                     <p className="text-white text-sm">🎉 Admin Notification: Today is Sis. Abayomi's Birthday! Messages scheduled for delivery.</p>
+                   </div>
+                   <div className="bg-white p-4 rounded-xl border border-slate-200">
+                     <p className="text-xs text-slate-400 font-bold uppercase mb-1">Email Sent</p>
+                     <p className="text-slate-900 text-sm font-bold">Subject: Happy Birthday from NEBC Akure!</p>
+                     <p className="text-slate-600 text-xs mt-2">Dear Sis. Abayomi, may your day be filled with God's blessings...</p>
+                   </div>
+                   <div className="bg-emerald-500 p-4 rounded-xl">
+                     <p className="text-xs text-emerald-100 font-bold uppercase mb-1">SMS Delivered</p>
+                     <p className="text-white text-sm">Happy Birthday Sis. Abayomi! Wishing you a year of grace. - NEBC Akure</p>
+                   </div>
+                 </div>
+               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="bg-gradient-to-r from-purple-600 to-purple-700 py-16 md:py-24">
+      {/* CTA */}
+      <section className="py-24 bg-slate-900 relative overflow-hidden">
+        <div className="absolute inset-0 bg-primary/10 -z-10" />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-8">
-          <div className="space-y-4">
-            <h2 className="text-4xl md:text-5xl font-bold text-white">Ready to Transform Your Ministry?</h2>
-            <p className="text-xl text-purple-100">Start managing your church members and automating celebrations today.</p>
-          </div>
-          <Button 
-            onClick={handleGoToDashboard}
-            size="lg"
-            className="bg-white hover:bg-slate-100 text-purple-600 font-semibold py-6 px-8 text-lg rounded-lg"
-          >
-            Go to Dashboard <ArrowRight className="w-5 h-5 ml-2" />
+          <h2 className="text-3xl md:text-5xl font-bold text-white tracking-tight">Ready to Care for Your Congregation?</h2>
+          <p className="text-xl text-slate-400">Join the admin team and start managing your church family more effectively.</p>
+          <Button onClick={handleGoToDashboard} size="lg" className="h-16 px-10 text-xl font-bold rounded-2xl shadow-2xl shadow-primary/40">
+            Enter Admin Dashboard
           </Button>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-purple-600 text-white">
-                  <Church className="w-5 h-5" />
-                </div>
-                <span className="font-bold text-white">Church CRM</span>
-              </div>
-              <p className="text-sm">Caring for your church family with modern technology.</p>
+      <footer className="py-12 border-t border-slate-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-white">
+              <Church className="w-5 h-5" />
             </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm">
-                <li><a href="#features" className="hover:text-white transition">Features</a></li>
-                <li><a href="#automation" className="hover:text-white transition">Automation</a></li>
-                <li><a href="#" className="hover:text-white transition">Pricing</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition">About</a></li>
-                <li><a href="#" className="hover:text-white transition">Blog</a></li>
-                <li><a href="#" className="hover:text-white transition">Contact</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm">
-                <li><a href="/privacy-policy" className="hover:text-white transition">Privacy Policy</a></li>
-                <li><a href="/terms-of-service" className="hover:text-white transition">Terms of Service</a></li>
-              </ul>
-            </div>
+            <span className="font-bold text-slate-900">Church CRM</span>
           </div>
-          <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between">
-            <p className="text-sm">&copy; 2026 NEBC Akure Church CRM. All rights reserved.</p>
-            <p className="text-sm mt-4 md:mt-0">Built with ❤️ for churches</p>
+          <div className="flex gap-8 text-sm font-medium text-slate-500">
+            <a href="/privacy-policy" className="hover:text-primary transition-colors">Privacy</a>
+            <a href="/terms-of-service" className="hover:text-primary transition-colors">Terms</a>
+            <a href="mailto:support@nebcrm.lovable.app" className="hover:text-primary transition-colors">Support</a>
           </div>
+          <p className="text-sm text-slate-400">© 2026 NEBC Akure. All rights reserved.</p>
         </div>
       </footer>
     </div>
