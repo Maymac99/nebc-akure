@@ -43,12 +43,13 @@ export async function sendSms(
 }
 
 export async function sendWhatsApp(
+  settings: { whatsapp_api_key: string | null; whatsapp_gateway_url: string | null },
   phone: string,
   message: string,
   mediaUrl?: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
-    const gateway = process.env.WHATSAPP_GATEWAY_URL;
+    const gateway = settings.whatsapp_gateway_url;
     if (!gateway) {
       return { success: false, error: "WhatsApp gateway not configured" };
     }
@@ -57,7 +58,7 @@ export async function sendWhatsApp(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.WHATSAPP_API_KEY}`,
+        "Authorization": `Bearer ${settings.whatsapp_api_key}`,
       },
       body: JSON.stringify({
         phone: formatNigerianPhone(phone),
