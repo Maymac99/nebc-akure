@@ -2,17 +2,22 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Users, Workflow, Cake, Heart } from "lucide-react";
 import { getDashboardStats } from "@/lib/dashboard.functions";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Church CRM" }] }),
   component: Dashboard,
 });
 
+type CelebrationFilter = "all" | "week" | "month";
+
 function Dashboard() {
   const fn = useServerFn(getDashboardStats);
-  const { data } = useQuery({ queryKey: ["dashboard-stats"], queryFn: () => fn() });
+  const [celebrationFilter, setCelebrationFilter] = useState<CelebrationFilter>("week");
+  const { data } = useQuery({ queryKey: ["dashboard-stats", celebrationFilter], queryFn: () => fn({ filter: celebrationFilter }) });
 
   const stats = [
     { label: "Members", value: data?.memberCount ?? "—", icon: Users, to: "/members", color: "bg-chart-1/15 text-chart-1" },
@@ -25,7 +30,7 @@ function Dashboard() {
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
       <header>
         <h1 className="text-3xl font-bold">Welcome back</h1>
-        <p className="text-muted-foreground mt-1">Here’s what’s happening in your church family.</p>
+        <p className="text-muted-foreground mt-1">Here's what's happening in your church family.</p>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -46,20 +51,50 @@ function Dashboard() {
         ))}
       </div>
 
+      {/* Celebrations Section with Filters */}
       {data?.upcoming && data.upcoming.length > 0 && (
         <Card className="p-6">
-          <h2 className="font-semibold mb-4">Upcoming celebrations (next 7 days)</h2>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-semibold text-lg">Upcoming celebrations</h2>
+            <div className="flex gap-2">
+              <Button
+                variant={celebrationFilter === "week" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCelebrationFilter("week")}
+              >
+                This Week
+              </Button>
+              <Button
+                variant={celebrationFilter === "month" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCelebrationFilter("month")}
+              >
+                This Month
+              </Button>
+              <Button
+                variant={celebrationFilter === "all" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCelebrationFilter("all")}
+              >
+                All
+              </Button>
+            </div>
+          </div>
           <div className="divide-y">
             {data.upcoming.map((u) => (
-              <div key={`${u.id}-${u.kind}`} className="py-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
+              <div key={`${u.id}-${u.kind}`} className="py-3 flex items-center justify-between hover:bg-muted/30 transition-colors">
+                <div className="flex items-center gap-3 flex-1">
                   {u.kind === "birthday" ? <Cake className="w-4 h-4 text-chart-2" /> : <Heart className="w-4 h-4 text-chart-5" />}
-                  <div>
+                  <div className="flex-1">
                     <p className="font-medium">{u.full_name}</p>
                     <p className="text-xs text-muted-foreground capitalize">{u.kind}</p>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">{u.date}</p>
+                <div className="flex items-center gap-4">
+                  {u.phone && <p className="text-xs text-muted-foreground">{u.phone}</p>}
+                  {u.email && <p className="text-xs text-muted-foreground">{u.email}</p>}
+                  <p className="text-sm text-muted-foreground whitespace-nowrap">{u.date}</p>
+                </div>
               </div>
             ))}
           </div>
