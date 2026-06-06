@@ -25,7 +25,46 @@ type Member = {
   address?: string | null;
   notes?: string | null;
   tags?: string[];
+  unit?: string | null;
+  workplace?: string | null;
+  marital_status?: string | null;
+  department?: string | null;
+  membership_class?: string | null;
 };
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function MonthDayPicker({ value, onChange }: { value: string | null | undefined; onChange: (v: string | null) => void }) {
+  // value is "YYYY-MM-DD" — year is always 2000, ignored on display.
+  const [, m, d] = (value ?? "").split("-");
+  const month = m ?? "";
+  const day = d ?? "";
+  const setPart = (nextMonth: string, nextDay: string) => {
+    if (!nextMonth || !nextDay) { onChange(null); return; }
+    onChange(`2000-${nextMonth.padStart(2,"0")}-${nextDay.padStart(2,"0")}`);
+  };
+  const daysInMonth = month ? new Date(2000, Number(month), 0).getDate() : 31;
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Select value={month} onValueChange={(v) => setPart(v, day)}>
+        <SelectTrigger><SelectValue placeholder="Month"/></SelectTrigger>
+        <SelectContent>
+          {MONTHS.map((name, i) => (
+            <SelectItem key={i} value={String(i+1).padStart(2,"0")}>{name}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={day} onValueChange={(v) => setPart(month, v)} disabled={!month}>
+        <SelectTrigger><SelectValue placeholder="Day"/></SelectTrigger>
+        <SelectContent>
+          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((n) => (
+            <SelectItem key={n} value={String(n).padStart(2,"0")}>{n}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 export function MemberForm({ member }: { member?: Member }) {
   const navigate = useNavigate();
@@ -35,6 +74,7 @@ export function MemberForm({ member }: { member?: Member }) {
     full_name: "", first_name: "", gender: "unspecified",
     phone: "", email: "", date_of_birth: "", wedding_anniversary: "",
     address: "", notes: "", tags: [],
+    unit: "", workplace: "", marital_status: "", department: "", membership_class: "",
   });
   const [tagInput, setTagInput] = useState("");
 
@@ -63,7 +103,7 @@ export function MemberForm({ member }: { member?: Member }) {
       <Card className="p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Full name *</Label>
+            <Label>Name *</Label>
             <Input required value={m.full_name} onChange={(e) => {
               const fn = e.target.value;
               setM({ ...m, full_name: fn, first_name: m.first_name || fn.split(" ")[0] || "" });
@@ -85,7 +125,7 @@ export function MemberForm({ member }: { member?: Member }) {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Phone</Label>
+            <Label>Phone No</Label>
             <Input value={m.phone ?? ""} placeholder="0813…" onChange={(e) => setM({ ...m, phone: e.target.value })} />
           </div>
           <div className="space-y-2">
@@ -93,16 +133,45 @@ export function MemberForm({ member }: { member?: Member }) {
             <Input type="email" value={m.email ?? ""} onChange={(e) => setM({ ...m, email: e.target.value })} />
           </div>
           <div className="space-y-2">
-            <Label>Date of birth</Label>
-            <Input type="date" value={m.date_of_birth ?? ""} onChange={(e) => setM({ ...m, date_of_birth: e.target.value })} />
+            <Label>Date of birth (month & day)</Label>
+            <MonthDayPicker value={m.date_of_birth} onChange={(v) => setM({ ...m, date_of_birth: v })} />
           </div>
           <div className="space-y-2">
-            <Label>Wedding anniversary</Label>
-            <Input type="date" value={m.wedding_anniversary ?? ""} onChange={(e) => setM({ ...m, wedding_anniversary: e.target.value })} />
+            <Label>Wedding anniversary (month & day)</Label>
+            <MonthDayPicker value={m.wedding_anniversary} onChange={(v) => setM({ ...m, wedding_anniversary: v })} />
+          </div>
+          <div className="space-y-2">
+            <Label>Marital status</Label>
+            <Select value={m.marital_status ?? ""} onValueChange={(v) => setM({ ...m, marital_status: v })}>
+              <SelectTrigger><SelectValue placeholder="Select"/></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="single">Single</SelectItem>
+                <SelectItem value="married">Married</SelectItem>
+                <SelectItem value="engaged">Engaged</SelectItem>
+                <SelectItem value="widowed">Widowed</SelectItem>
+                <SelectItem value="divorced">Divorced</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Unit / Willing to join</Label>
+            <Input value={m.unit ?? ""} onChange={(e) => setM({ ...m, unit: e.target.value })} />
+          </div>
+          <div className="space-y-2">
+            <Label>Department</Label>
+            <Input value={m.department ?? ""} onChange={(e) => setM({ ...m, department: e.target.value })} />
+          </div>
+          <div className="space-y-2">
+            <Label>Workplace / Occupation</Label>
+            <Input value={m.workplace ?? ""} onChange={(e) => setM({ ...m, workplace: e.target.value })} />
+          </div>
+          <div className="space-y-2">
+            <Label>Membership class</Label>
+            <Input value={m.membership_class ?? ""} onChange={(e) => setM({ ...m, membership_class: e.target.value })} />
           </div>
         </div>
         <div className="space-y-2">
-          <Label>Address</Label>
+          <Label>Residential address</Label>
           <Input value={m.address ?? ""} onChange={(e) => setM({ ...m, address: e.target.value })} />
         </div>
         <div className="space-y-2">
