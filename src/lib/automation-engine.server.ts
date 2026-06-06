@@ -1,6 +1,6 @@
 // Server-only automation execution engine.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { sendSms, sendTelegram, applyMergeTags, escapeHtml } from "./channels.server";
+import { sendSms, sendTelegram, sendWhatsapp, applyMergeTags, escapeHtml } from "./channels.server";
 import { applyMergeTagsToContent, renderEmail, type EmailContent } from "./email-blocks";
 import { sendGmailAs } from "./google-oauth.server";
 import { normalizeWait, computeResumeAt, describeWait } from "./wait-utils";
