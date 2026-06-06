@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Church } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Sign in — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Sign in — NEBC Akure CRM" }] }),
   component: AuthPage,
 });
 
@@ -111,6 +111,11 @@ function AuthPage() {
           </button>
         </p>
       </Card>
+      <p className="text-xs text-muted-foreground text-center mt-4">
+  By signing in, you agree to our{" "}
+  <a href="/terms-of-service" className="underline">Terms</a> and{" "}
+  <a href="/privacy-policy" className="underline">Privacy Policy</a>.
+</p>
     </div>
   );
 }
