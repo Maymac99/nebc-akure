@@ -6,8 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Church CRM" },
-      { name: "description", content: "Member management and birthday/anniversary automations for your church." },
+      { title: "NEBC Akure CRM" },
+      { name: "description", content: "Member management and birthday/anniversary automations for New Estate Baptist Church, Akure." },
     ],
   }),
   component: Index,
