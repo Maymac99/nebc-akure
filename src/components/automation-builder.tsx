@@ -47,6 +47,7 @@ function NodeCard({ id, type, data, selected }: NodeProps) {
         {type === "sms" && truncate((data as any)?.message)}
         {type === "email" && truncate((data as any)?.subject)}
         {type === "telegram" && truncate((data as any)?.html)}
+        {type === "whatsapp" && truncate((data as any)?.html)}
       </div>
       <Handle type="source" position={Position.Bottom} />
     </div>
@@ -58,7 +59,7 @@ function truncate(s?: string) {
   return s.length > 60 ? s.slice(0, 60) + "…" : s;
 }
 
-const nodeTypes = { trigger: NodeCard, wait: NodeCard, sms: NodeCard, email: NodeCard, telegram: NodeCard };
+const nodeTypes = { trigger: NodeCard, wait: NodeCard, sms: NodeCard, email: NodeCard, telegram: NodeCard, whatsapp:NodeCard };
 
 export type AutomationDraft = {
   id?: string;
@@ -89,7 +90,7 @@ export function AutomationBuilder({
   const onEdgesChange = useCallback((c: EdgeChange[]) => setEdges((es) => applyEdgeChanges(c, es)), []);
   const onConnect = useCallback((c: Connection) => setEdges((es) => addEdge({ ...c, animated: true }, es)), []);
 
-  const addNode = (type: "wait" | "sms" | "email" | "telegram") => {
+  const addNode = (type: "wait" | "sms" | "email" | "telegram" | "whatsapp") => {
     const id = `n_${Math.random().toString(36).slice(2, 9)}`;
     const defaults: Record<string, NodeData> = {
       wait: { kind: "duration", minutes: 60 },
@@ -105,6 +106,7 @@ export function AutomationBuilder({
         ],
       },
       telegram: { html: "🎉 <b>Birthday</b>\nName: {{full_name}}" },
+      whatsapp: { html: "🎉 <b>Birthday</b>\nName: {{full_name}}" }
     };
     const x = 250 + Math.random() * 100;
     const y = 200 + nodes.length * 120;
@@ -166,6 +168,7 @@ export function AutomationBuilder({
             <Button size="sm" variant="outline" onClick={() => addNode("sms")}><MessageSquare className="w-4 h-4 mr-1"/>SMS</Button>
             <Button size="sm" variant="outline" onClick={() => addNode("email")}><Mail className="w-4 h-4 mr-1"/>Email</Button>
             <Button size="sm" variant="outline" onClick={() => addNode("telegram")}><Send className="w-4 h-4 mr-1"/>Telegram</Button>
+            <Button size="sm" variant="outline" onClick={() => addNode("whatsapp")}><Send className="w-4 h-4 mr-1"/>Whatsapp</Button>
           </div>
         </div>
 
@@ -225,6 +228,14 @@ export function AutomationBuilder({
           {selected.type === "telegram" && (
             <div className="space-y-2">
               <Label>Telegram (HTML)</Label>
+              <Textarea rows={8} value={(selected.data as any).html ?? ""}
+                onChange={(e) => updateNodeData({ html: e.target.value })}/>
+              <p className="text-xs text-muted-foreground">Supports &lt;b&gt;, &lt;i&gt;, &lt;a href&gt;.</p>
+            </div>
+          )}
+          {selected.type === "whatsapp" && (
+            <div className="space-y-2">
+              <Label>Whatsapp (HTML)</Label>
               <Textarea rows={8} value={(selected.data as any).html ?? ""}
                 onChange={(e) => updateNodeData({ html: e.target.value })}/>
               <p className="text-xs text-muted-foreground">Supports &lt;b&gt;, &lt;i&gt;, &lt;a href&gt;.</p>
