@@ -55,7 +55,7 @@ function SettingsPage() {
       church_address: form.church_address ?? "",
       from_name: form.from_name ?? "",
       whatsapp_api_key: form.whatsapp_api_key || null,
-      whatsapp_gateway_url: form.wahtsapp_geteway_url || null,
+      whatsapp_gateway_url: form.whatsapp_geteway_url || null,
       termii_api_key: form.termii_api_key || null,
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
