@@ -27,6 +27,7 @@ const nodeStyles: Record<string, { bg: string; icon: any; label: string }> = {
   sms: { bg: "bg-chart-2/20 text-chart-2", icon: MessageSquare, label: "Send SMS" },
   email: { bg: "bg-chart-1/20 text-chart-1", icon: Mail, label: "Send Email" },
   telegram: { bg: "bg-chart-5/20 text-chart-5", icon: Send, label: "Send Telegram" },
+  whatsapp: { bg: "bg-emerald-50 text-emerald-600", icon: MessageSquare, label: "Send WhatsApp" }, // NEW
 };
 
 function NodeCard({ id, type, data, selected }: NodeProps) {
@@ -64,7 +65,8 @@ export type AutomationDraft = {
   name: string;
   description?: string | null;
   enabled: boolean;
-  trigger_kind: "birthday" | "anniversary";
+  trigger_kind: "birthday" | "anniversary" | "tag_added" | "tag_removed" | "member_joined" | "custom";
+  trigger_condition?: string | null; // For tag names or custom conditions
   trigger_offset_days: number;
   graph: { nodes: Node[]; edges: Edge[] };
 };
@@ -142,6 +144,10 @@ export function AutomationBuilder({
               <SelectContent>
                 <SelectItem value="birthday">Birthday</SelectItem>
                 <SelectItem value="anniversary">Wedding anniversary</SelectItem>
+                <SelectItem value="tag_added">Tag Added</SelectItem>
+                <SelectItem value="tag_removed">Tag removed</SelectItem>
+                <SelectItem value="member_joined">New Member</SelectItem>
+                <SelectItem value="custom">Custom</SelectItem>
               </SelectContent>
             </Select>
           </div>
