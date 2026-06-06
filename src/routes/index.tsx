@@ -9,6 +9,7 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "NEBC Akure CRM - Church Member Management & Automation" },
       { name: "description", content: "Manage your church members, automate birthday and anniversary messages via Telegram, Email, and SMS. Beautiful member directory with powerful automation features." },
+      { name: "google-site-verification", content: "kWMx1Gi9BJBQN8MDhX2yrefi_kjarXttniK0NOYjRe0" },
     ],
   }),
   component: Index,
