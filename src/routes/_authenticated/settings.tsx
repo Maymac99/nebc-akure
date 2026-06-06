@@ -54,6 +54,8 @@ function SettingsPage() {
       church_name: form.church_name,
       church_address: form.church_address ?? "",
       from_name: form.from_name ?? "",
+      whatsapp_api_key: form.whatsapp_api_key || null,
+      whatsapp_gateway_url: form.wahtsapp_geteway_url || null,
       termii_api_key: form.termii_api_key || null,
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
@@ -67,7 +69,16 @@ function SettingsPage() {
   });
 
   const test = useMutation({
-    mutationFn: (channel: "sms" | "telegram") => testFn({ data: { channel, to: channel === "sms" ? testPhone : "x" } }),
+    mutationFn: (channel: "sms" | "telegram" | "whatsapp") =>
+  testFn({
+    data: {
+      channel,
+      to:
+        channel === "sms" || channel === "whatsapp"
+          ? testPhone
+          : "x",
+    },
+  }),
     onSuccess: () => toast.success("Test sent"),
     onError: (e: Error) => toast.error(e.message),
   });
@@ -86,6 +97,7 @@ function SettingsPage() {
           <TabsTrigger value="church"><Church className="w-4 h-4 mr-2"/>Church</TabsTrigger>
           <TabsTrigger value="sms"><MessageSquare className="w-4 h-4 mr-2"/>SMS (Termii)</TabsTrigger>
           <TabsTrigger value="telegram"><Send className="w-4 h-4 mr-2"/>Telegram</TabsTrigger>
+          <TabsTrigger value="whatsapp"><Send className="w-4 h-4 mr-2"/>Whatsapp</TabsTrigger>
           <TabsTrigger value="gmail"><Mail className="w-4 h-4 mr-2"/>Gmail</TabsTrigger>
           <TabsTrigger value="social"><Share2 className="w-4 h-4 mr-2"/>Social</TabsTrigger>
         </TabsList>
@@ -132,7 +144,7 @@ function SettingsPage() {
               <Label>Send a test Message</Label>
               <div className="flex gap-2">
                 <Input placeholder="Phone (e.g. 08137729634)" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}/>
-                <Button variant="outline" disabled={!testPhone || test.isPending} onClick={() => test.mutate("sms")}>Send test</Button>
+                <Button variant="outline" disabled={!testPhone || test.isPending} onClick={() => test.mutate("whatsapp")}>Send test</Button>
               </div>
             </div>
           </Card>
