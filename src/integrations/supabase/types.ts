@@ -298,48 +298,63 @@ export type Database = {
           created_at: string
           created_by: string | null
           date_of_birth: string | null
+          department: string | null
           email: string | null
           first_name: string
           full_name: string
           gender: Database["public"]["Enums"]["member_gender"]
           id: string
+          marital_status: string | null
+          membership_class: string | null
           notes: string | null
           phone: string | null
           tags: string[]
+          unit: string | null
           updated_at: string
           wedding_anniversary: string | null
+          workplace: string | null
         }
         Insert: {
           address?: string | null
           created_at?: string
           created_by?: string | null
           date_of_birth?: string | null
+          department?: string | null
           email?: string | null
           first_name: string
           full_name: string
           gender?: Database["public"]["Enums"]["member_gender"]
           id?: string
+          marital_status?: string | null
+          membership_class?: string | null
           notes?: string | null
           phone?: string | null
           tags?: string[]
+          unit?: string | null
           updated_at?: string
           wedding_anniversary?: string | null
+          workplace?: string | null
         }
         Update: {
           address?: string | null
           created_at?: string
           created_by?: string | null
           date_of_birth?: string | null
+          department?: string | null
           email?: string | null
           first_name?: string
           full_name?: string
           gender?: Database["public"]["Enums"]["member_gender"]
           id?: string
+          marital_status?: string | null
+          membership_class?: string | null
           notes?: string | null
           phone?: string | null
           tags?: string[]
+          unit?: string | null
           updated_at?: string
           wedding_anniversary?: string | null
+          workplace?: string | null
         }
         Relationships: []
       }
