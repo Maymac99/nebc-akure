@@ -42,6 +42,41 @@ export async function sendSms(
   return body;
 }
 
+export async function sendWhatsApp(
+  phone: string,
+  message: string,
+  mediaUrl?: string
+): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  try {
+    const gateway = process.env.WHATSAPP_GATEWAY_URL;
+    if (!gateway) {
+      return { success: false, error: "WhatsApp gateway not configured" };
+    }
+
+    const response = await fetch(`${gateway}/api/sendMessage`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${process.env.WHATSAPP_API_KEY}`,
+      },
+      body: JSON.stringify({
+        phone: formatNigerianPhone(phone),
+        text: message,
+        mediaUrl: mediaUrl,
+      }),
+    });
+
+    if (!response.ok) {
+      return { success: false, error: `WhatsApp API error: ${response.statusText}` };
+    }
+
+    const data = await response.json();
+    return { success: true, messageId: data.messageId };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Unknown error" };
+  }
+}
+
 export async function sendTelegram(
   settings: { telegram_bot_token: string | null; telegram_chat_id: string | null },
   html: string
