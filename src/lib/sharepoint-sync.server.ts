@@ -109,6 +109,11 @@ type ParsedMember = {
   wedding_anniversary: string | null;
   address: string | null;
   tags: string[];
+  unit: string | null;
+  workplace: string | null;
+  marital_status: string | null;
+  department: string | null;
+  membership_class: string | null;
 };
 
 function parseRows(rows: RawRow[]): ParsedMember[] {
@@ -126,12 +131,18 @@ function parseRows(rows: RawRow[]): ParsedMember[] {
     const address = pick(r, ["address","location"]) || null;
     const tagsRaw = pick(r, ["tag","tags","group","category","department","unit"]);
     const tags = tagsRaw ? tagsRaw.split(/[,;|\/]/).map((t) => t.trim()).filter(Boolean).slice(0, 20) : [];
+    const unit = pick(r, ["unit","willing to join"]) || null;
+    const workplace = pick(r, ["workplace","occupation","work"]) || null;
+    const marital_status = (pick(r, ["marital"]) || "").toLowerCase() || null;
+    const department = pick(r, ["department"]) || null;
+    const membership_class = pick(r, ["membership class","membership","class"]) || null;
     out.push({
       full_name, first_name, gender,
       phone: phone || null,
       email: email || null,
       date_of_birth: dob, wedding_anniversary: anniv,
       address, tags,
+      unit, workplace, marital_status, department, membership_class,
     });
   }
   return out;
