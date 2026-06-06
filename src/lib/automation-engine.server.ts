@@ -34,6 +34,7 @@ export async function scanAndEnqueue(): Promise<{ enqueued: number }> {
   let enqueued = 0;
 
   for (const a of automations) {
+    if (a.trigger_kind === "birthday" || a.trigger_kind === "anniversary") {
     const target = new Date();
     target.setDate(today.getDate() + a.trigger_offset_days);
     const m = target.getMonth() + 1;
@@ -61,6 +62,18 @@ export async function scanAndEnqueue(): Promise<{ enqueued: number }> {
       if (!error) enqueued++;
       // duplicate key (already queued this year) is fine — silently skip
     }
+  } else if (a.trigger_kind === "tag_added") {
+    // For tag-based triggers, you would need event-driven logic
+    // This is more complex and requires webhook/event system
+    // For now, you can implement a manual trigger or scheduled check
+  } else if (a.trigger_kind === "tag_removed") {
+    // For tag-based triggers, you would need event-driven logic
+    // This is more complex and requires webhook/event system
+    // For now, you can implement a manual trigger or scheduled check
+  } else if (a.trigger_kind === "member_joined") {
+    // Check for recently added members (e.g., added in last 24 hours)
+    // This requires tracking member creation timestamps
+  }
   }
   return { enqueued };
 }
