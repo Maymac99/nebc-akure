@@ -17,7 +17,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedRunsRouteImport } from './routes/_authenticated/runs'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
 import { Route as AuthenticatedCampaignsIndexRouteImport } from './routes/_authenticated/campaigns.index'
 import { Route as AuthenticatedAutomationsIndexRouteImport } from './routes/_authenticated/automations.index'
@@ -71,11 +70,6 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
-  id: '/attendance',
-  path: '/attendance',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedMembersIndexRoute =
   AuthenticatedMembersIndexRouteImport.update({
     id: '/members/',
@@ -96,9 +90,9 @@ const AuthenticatedAutomationsIndexRoute =
   } as any)
 const AuthenticatedAttendanceIndexRoute =
   AuthenticatedAttendanceIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
+    id: '/attendance/',
+    path: '/attendance/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMembersNewRoute = AuthenticatedMembersNewRouteImport.update({
   id: '/members/new',
@@ -124,9 +118,9 @@ const AuthenticatedAutomationsIdRoute =
   } as any)
 const AuthenticatedAttendanceIdRoute =
   AuthenticatedAttendanceIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
+    id: '/attendance/$id',
+    path: '/attendance/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicGoogleOauthCallbackRoute =
   ApiPublicGoogleOauthCallbackRouteImport.update({
@@ -158,7 +152,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-of-service': typeof TermsOfServiceRoute
-  '/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -205,7 +198,6 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-of-service': typeof TermsOfServiceRoute
-  '/_authenticated/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/runs': typeof AuthenticatedRunsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -230,7 +222,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacy-policy'
     | '/terms-of-service'
-    | '/attendance'
     | '/dashboard'
     | '/runs'
     | '/settings'
@@ -276,7 +267,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacy-policy'
     | '/terms-of-service'
-    | '/_authenticated/attendance'
     | '/_authenticated/dashboard'
     | '/_authenticated/runs'
     | '/_authenticated/settings'
@@ -365,13 +355,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/attendance': {
-      id: '/_authenticated/attendance'
-      path: '/attendance'
-      fullPath: '/attendance'
-      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/members/': {
       id: '/_authenticated/members/'
       path: '/members'
@@ -395,10 +378,10 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/attendance/': {
       id: '/_authenticated/attendance/'
-      path: '/'
+      path: '/attendance'
       fullPath: '/attendance/'
       preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/members/new': {
       id: '/_authenticated/members/new'
@@ -430,10 +413,10 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/attendance/$id': {
       id: '/_authenticated/attendance/$id'
-      path: '/$id'
+      path: '/attendance/$id'
       fullPath: '/attendance/$id'
       preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/google-oauth/callback': {
       id: '/api/public/google-oauth/callback'
@@ -466,45 +449,31 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAttendanceRouteChildren {
-  AuthenticatedAttendanceIdRoute: typeof AuthenticatedAttendanceIdRoute
-  AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
-}
-
-const AuthenticatedAttendanceRouteChildren: AuthenticatedAttendanceRouteChildren =
-  {
-    AuthenticatedAttendanceIdRoute: AuthenticatedAttendanceIdRoute,
-    AuthenticatedAttendanceIndexRoute: AuthenticatedAttendanceIndexRoute,
-  }
-
-const AuthenticatedAttendanceRouteWithChildren =
-  AuthenticatedAttendanceRoute._addFileChildren(
-    AuthenticatedAttendanceRouteChildren,
-  )
-
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedAttendanceIdRoute: typeof AuthenticatedAttendanceIdRoute
   AuthenticatedAutomationsIdRoute: typeof AuthenticatedAutomationsIdRoute
   AuthenticatedCampaignsIdRoute: typeof AuthenticatedCampaignsIdRoute
   AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
   AuthenticatedMembersNewRoute: typeof AuthenticatedMembersNewRoute
+  AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
   AuthenticatedAutomationsIndexRoute: typeof AuthenticatedAutomationsIndexRoute
   AuthenticatedCampaignsIndexRoute: typeof AuthenticatedCampaignsIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedRunsRoute: AuthenticatedRunsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedAttendanceIdRoute: AuthenticatedAttendanceIdRoute,
   AuthenticatedAutomationsIdRoute: AuthenticatedAutomationsIdRoute,
   AuthenticatedCampaignsIdRoute: AuthenticatedCampaignsIdRoute,
   AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
   AuthenticatedMembersNewRoute: AuthenticatedMembersNewRoute,
+  AuthenticatedAttendanceIndexRoute: AuthenticatedAttendanceIndexRoute,
   AuthenticatedAutomationsIndexRoute: AuthenticatedAutomationsIndexRoute,
   AuthenticatedCampaignsIndexRoute: AuthenticatedCampaignsIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
@@ -527,3 +496,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
