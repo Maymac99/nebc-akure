@@ -1,6 +1,6 @@
 // Server-only automation execution engine.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { sendSms, sendTelegram, sendWhatsapp, applyMergeTags, escapeHtml } from "./channels.server";
+import { sendSms, sendTelegram, sendWhatsApp, applyMergeTags, escapeHtml } from "./channels.server";
 import { applyMergeTagsToContent, renderEmail, type EmailContent } from "./email-blocks";
 import { sendGmailAs } from "./google-oauth.server";
 import { normalizeWait, computeResumeAt, describeWait } from "./wait-utils";
@@ -154,13 +154,11 @@ async function runOneStep(run: any, settings: any) {
       await sendSms(settings, member.phone, msg);
       stepMessage = `Sent SMS to ${member.phone}`;
     } else if (node.type === "whatsapp") {
-      const { success, error } = await sendWhatsApp(
-        member.phone || "",
-        applyMergeTags((node.data as any).message || "", member)
-      );
-      if (!success) {
-        return { success: false, error: error || "WhatsApp send failed" };
-      }
+      if (!member.phone) throw new Error("Member has no phone");
+      const msg = applyMergeTags(node.data?.message ?? node.data?.html ?? "", member);
+      const { success, error } = await sendWhatsApp(settings, member.phone, msg);
+      if (!success) throw new Error(error || "WhatsApp send failed");
+      stepMessage = `Sent WhatsApp to ${member.phone}`;
     } else if (node.type === "telegram") {
       const html = applyMergeTags(node.data?.html ?? "", {
         ...member,

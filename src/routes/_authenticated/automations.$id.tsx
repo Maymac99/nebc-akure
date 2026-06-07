@@ -9,7 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/automations/$id")({
-  head: () => ({ meta: [{ title: "Edit automation — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Edit automation — Nebc Akure CRM" }] }),
   component: AutomationEditor,
 });
 

@@ -8,7 +8,7 @@ import { getDashboardStats } from "@/lib/dashboard.functions";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Nebc Akure CRM" }] }),
   component: Dashboard,
 });
 
@@ -17,7 +17,7 @@ type CelebrationFilter = "all" | "week" | "month";
 function Dashboard() {
   const fn = useServerFn(getDashboardStats);
   const [celebrationFilter, setCelebrationFilter] = useState<CelebrationFilter>("week");
-  const { data } = useQuery({ queryKey: ["dashboard-stats", celebrationFilter], queryFn: () => fn({ filter: celebrationFilter }) });
+  const { data } = useQuery({ queryKey: ["dashboard-stats", celebrationFilter], queryFn: () => fn({ data: { filter: celebrationFilter } }) });
 
   const stats = [
     { label: "Members", value: data?.memberCount ?? "—", icon: Users, to: "/members", color: "bg-chart-1/15 text-chart-1" },

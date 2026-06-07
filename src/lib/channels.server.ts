@@ -49,30 +49,33 @@ export async function sendWhatsApp(
   mediaUrl?: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
-    const gateway = settings.whatsapp_gateway_url;
-    if (!gateway) {
-      return { success: false, error: "WhatsApp gateway not configured" };
-    }
+    const gateway = (settings.whatsapp_gateway_url || "").replace(/\/+$/, "");
+    if (!gateway) return { success: false, error: "OpenWA gateway URL not configured in Settings." };
+    if (!settings.whatsapp_api_key) return { success: false, error: "OpenWA API key not configured in Settings." };
 
-    const response = await fetch(`${gateway}/api/sendMessage`, {
+    const chatId = `${formatNigerianPhone(phone)}@c.us`;
+    const endpoint = mediaUrl ? `${gateway}/sendImage` : `${gateway}/sendText`;
+    const body = mediaUrl
+      ? { args: { to: chatId, file: mediaUrl, filename: "image", caption: message } }
+      : { args: { to: chatId, content: message } };
+
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "api_key": settings.whatsapp_api_key,
         "Authorization": `Bearer ${settings.whatsapp_api_key}`,
       },
-      body: JSON.stringify({
-        phone: formatNigerianPhone(phone),
-        text: message,
-        mediaUrl: mediaUrl,
-      }),
+      body: JSON.stringify(body),
     });
 
+    const text = await response.text();
     if (!response.ok) {
-      return { success: false, error: `WhatsApp API error: ${response.statusText}` };
+      return { success: false, error: `OpenWA ${response.status}: ${text.slice(0, 200)}` };
     }
-
-    const data = await response.json();
-    return { success: true, messageId: data.messageId };
+    let parsed: any = null;
+    try { parsed = JSON.parse(text); } catch { /* non-json ok */ }
+    return { success: true, messageId: parsed?.response ?? parsed?.id ?? undefined };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Unknown error" };
   }

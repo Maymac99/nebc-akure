@@ -42,7 +42,7 @@ function Index() {
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
               <Church className="w-6 h-6" />
             </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">Church CRM</span>
+            <span className="text-xl font-bold tracking-tight text-slate-900">Nebc Akure CRM</span>
           </div>
           <div className="hidden md:flex items-center gap-8">
             <a href="#features" className="text-sm font-medium text-slate-600 hover:text-primary transition-colors">Features</a>
@@ -235,7 +235,7 @@ function Index() {
             <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-white">
               <Church className="w-5 h-5" />
             </div>
-            <span className="font-bold text-slate-900">Church CRM</span>
+            <span className="font-bold text-slate-900">Nebc Akure CRM</span>
           </div>
           <div className="flex gap-8 text-sm font-medium text-slate-500">
             <a href="/privacy-policy" className="hover:text-primary transition-colors">Privacy</a>

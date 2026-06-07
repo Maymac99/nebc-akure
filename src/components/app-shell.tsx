@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Church, Users, Workflow, Settings, History, LogOut, LayoutDashboard, Send } from "lucide-react";
+import { Church, Users, Workflow, Settings, History, LogOut, LayoutDashboard, Send, ClipboardCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/members", label: "Members", icon: Users },
+  { to: "/attendance", label: "Attendance", icon: ClipboardCheck },
   { to: "/automations", label: "Automations", icon: Workflow },
   { to: "/campaigns", label: "Campaigns", icon: Send },
   { to: "/runs", label: "Run history", icon: History },
@@ -30,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Church className="w-5 h-5" />
           </div>
           <div>
-            <p className="font-semibold leading-tight">Church CRM</p>
+            <p className="font-semibold leading-tight">Nebc Akure CRM</p>
             <p className="text-xs text-sidebar-foreground/70">Admin console</p>
           </div>
         </div>

@@ -20,10 +20,12 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
 import { Route as AuthenticatedCampaignsIndexRouteImport } from './routes/_authenticated/campaigns.index'
 import { Route as AuthenticatedAutomationsIndexRouteImport } from './routes/_authenticated/automations.index'
+import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
 import { Route as AuthenticatedMembersNewRouteImport } from './routes/_authenticated/members.new'
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
 import { Route as AuthenticatedCampaignsIdRouteImport } from './routes/_authenticated/campaigns.$id'
 import { Route as AuthenticatedAutomationsIdRouteImport } from './routes/_authenticated/automations.$id'
+import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
 import { Route as ApiPublicGoogleOauthCallbackRouteImport } from './routes/api/public/google-oauth/callback'
 import { Route as ApiPublicCronScanAutomationsRouteImport } from './routes/api/public/cron/scan-automations'
 import { Route as ApiPublicCronProcessRunsRouteImport } from './routes/api/public/cron/process-runs'
@@ -86,6 +88,12 @@ const AuthenticatedAutomationsIndexRoute =
     path: '/automations/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAttendanceIndexRoute =
+  AuthenticatedAttendanceIndexRouteImport.update({
+    id: '/attendance/',
+    path: '/attendance/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMembersNewRoute = AuthenticatedMembersNewRouteImport.update({
   id: '/members/new',
   path: '/members/new',
@@ -106,6 +114,12 @@ const AuthenticatedAutomationsIdRoute =
   AuthenticatedAutomationsIdRouteImport.update({
     id: '/automations/$id',
     path: '/automations/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAttendanceIdRoute =
+  AuthenticatedAttendanceIdRouteImport.update({
+    id: '/attendance/$id',
+    path: '/attendance/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicGoogleOauthCallbackRoute =
@@ -141,10 +155,12 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/attendance/$id': typeof AuthenticatedAttendanceIdRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/automations/': typeof AuthenticatedAutomationsIndexRoute
   '/campaigns/': typeof AuthenticatedCampaignsIndexRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
@@ -161,10 +177,12 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/attendance/$id': typeof AuthenticatedAttendanceIdRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/automations': typeof AuthenticatedAutomationsIndexRoute
   '/campaigns': typeof AuthenticatedCampaignsIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
@@ -183,10 +201,12 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/runs': typeof AuthenticatedRunsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRoute
   '/_authenticated/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/_authenticated/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/members/new': typeof AuthenticatedMembersNewRoute
+  '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/automations/': typeof AuthenticatedAutomationsIndexRoute
   '/_authenticated/campaigns/': typeof AuthenticatedCampaignsIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
@@ -205,10 +225,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/runs'
     | '/settings'
+    | '/attendance/$id'
     | '/automations/$id'
     | '/campaigns/$id'
     | '/members/$id'
     | '/members/new'
+    | '/attendance/'
     | '/automations/'
     | '/campaigns/'
     | '/members/'
@@ -225,10 +247,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/runs'
     | '/settings'
+    | '/attendance/$id'
     | '/automations/$id'
     | '/campaigns/$id'
     | '/members/$id'
     | '/members/new'
+    | '/attendance'
     | '/automations'
     | '/campaigns'
     | '/members'
@@ -246,10 +270,12 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/runs'
     | '/_authenticated/settings'
+    | '/_authenticated/attendance/$id'
     | '/_authenticated/automations/$id'
     | '/_authenticated/campaigns/$id'
     | '/_authenticated/members/$id'
     | '/_authenticated/members/new'
+    | '/_authenticated/attendance/'
     | '/_authenticated/automations/'
     | '/_authenticated/campaigns/'
     | '/_authenticated/members/'
@@ -350,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAutomationsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/attendance/': {
+      id: '/_authenticated/attendance/'
+      path: '/attendance'
+      fullPath: '/attendance/'
+      preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/members/new': {
       id: '/_authenticated/members/new'
       path: '/members/new'
@@ -376,6 +409,13 @@ declare module '@tanstack/react-router' {
       path: '/automations/$id'
       fullPath: '/automations/$id'
       preLoaderRoute: typeof AuthenticatedAutomationsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/attendance/$id': {
+      id: '/_authenticated/attendance/$id'
+      path: '/attendance/$id'
+      fullPath: '/attendance/$id'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/google-oauth/callback': {
@@ -413,10 +453,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedAttendanceIdRoute: typeof AuthenticatedAttendanceIdRoute
   AuthenticatedAutomationsIdRoute: typeof AuthenticatedAutomationsIdRoute
   AuthenticatedCampaignsIdRoute: typeof AuthenticatedCampaignsIdRoute
   AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
   AuthenticatedMembersNewRoute: typeof AuthenticatedMembersNewRoute
+  AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
   AuthenticatedAutomationsIndexRoute: typeof AuthenticatedAutomationsIndexRoute
   AuthenticatedCampaignsIndexRoute: typeof AuthenticatedCampaignsIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
@@ -426,10 +468,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedRunsRoute: AuthenticatedRunsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedAttendanceIdRoute: AuthenticatedAttendanceIdRoute,
   AuthenticatedAutomationsIdRoute: AuthenticatedAutomationsIdRoute,
   AuthenticatedCampaignsIdRoute: AuthenticatedCampaignsIdRoute,
   AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
   AuthenticatedMembersNewRoute: AuthenticatedMembersNewRoute,
+  AuthenticatedAttendanceIndexRoute: AuthenticatedAttendanceIndexRoute,
   AuthenticatedAutomationsIndexRoute: AuthenticatedAutomationsIndexRoute,
   AuthenticatedCampaignsIndexRoute: AuthenticatedCampaignsIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,

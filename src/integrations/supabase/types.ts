@@ -27,6 +27,8 @@ export type Database = {
           termii_api_key: string | null
           termii_sender_id: string | null
           updated_at: string
+          whatsapp_api_key: string | null
+          whatsapp_gateway_url: string | null
         }
         Insert: {
           church_address?: string | null
@@ -40,6 +42,8 @@ export type Database = {
           termii_api_key?: string | null
           termii_sender_id?: string | null
           updated_at?: string
+          whatsapp_api_key?: string | null
+          whatsapp_gateway_url?: string | null
         }
         Update: {
           church_address?: string | null
@@ -52,6 +56,80 @@ export type Database = {
           telegram_chat_id?: string | null
           termii_api_key?: string | null
           termii_sender_id?: string | null
+          updated_at?: string
+          whatsapp_api_key?: string | null
+          whatsapp_gateway_url?: string | null
+        }
+        Relationships: []
+      }
+      attendance_records: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          session_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id: string
+          session_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          session_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_records_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_records_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_sessions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          occurs_on: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          occurs_on: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          occurs_on?: string
+          title?: string
           updated_at?: string
         }
         Relationships: []

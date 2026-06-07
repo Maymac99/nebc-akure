@@ -14,7 +14,7 @@ import { MessageSquare, Send, Church, Mail, Share2, Plus, Trash2, ChevronUp, Che
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Settings — Nebc Akure CRM" }] }),
   component: SettingsPage,
 });
 
@@ -55,7 +55,7 @@ function SettingsPage() {
       church_address: form.church_address ?? "",
       from_name: form.from_name ?? "",
       whatsapp_api_key: form.whatsapp_api_key || null,
-      whatsapp_gateway_url: form.whatsapp_geteway_url || null,
+      whatsapp_gateway_url: form.whatsapp_gateway_url || null,
       termii_api_key: form.termii_api_key || null,
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
@@ -97,7 +97,7 @@ function SettingsPage() {
           <TabsTrigger value="church"><Church className="w-4 h-4 mr-2"/>Church</TabsTrigger>
           <TabsTrigger value="sms"><MessageSquare className="w-4 h-4 mr-2"/>SMS (Termii)</TabsTrigger>
           <TabsTrigger value="telegram"><Send className="w-4 h-4 mr-2"/>Telegram</TabsTrigger>
-          <TabsTrigger value="whatsapp"><Send className="w-4 h-4 mr-2"/>Whatsapp</TabsTrigger>
+          <TabsTrigger value="whatsapp"><Send className="w-4 h-4 mr-2"/>WhatsApp</TabsTrigger>
           <TabsTrigger value="gmail"><Mail className="w-4 h-4 mr-2"/>Gmail</TabsTrigger>
           <TabsTrigger value="social"><Share2 className="w-4 h-4 mr-2"/>Social</TabsTrigger>
         </TabsList>
@@ -135,13 +135,19 @@ function SettingsPage() {
 
         <TabsContent value="whatsapp">
           <Card className="p-6 space-y-4">
-            <p className="text-sm text-muted-foreground">Whatsapp messages  Add your API keys</p>
-            <div className="space-y-2"><Label>Whatsapp API key</Label>
+            <p className="text-sm text-muted-foreground">
+              WhatsApp messages are sent via your self-hosted{" "}
+              <a href="https://github.com/open-wa/wa-automate-nodejs" target="_blank" rel="noreferrer" className="underline">OpenWA</a>{" "}
+              gateway. Start <code>@open-wa/wa-automate</code> on your VPS with an API key, scan the QR with the church WhatsApp number, then paste the public gateway URL and the same API key below.
+            </p>
+            <div className="space-y-2"><Label>OpenWA API key</Label>
               <Input type="password" value={form.whatsapp_api_key ?? ""} onChange={(e) => setForm({ ...form, whatsapp_api_key: e.target.value })}/></div>
             <div className="space-y-2"><Label>Gateway URL</Label>
-              <Input value={form.whatsapp_gateway_url ?? ""} placeholder="" onChange={(e) => setForm({ ...form, whatsapp_gateway_url: e.target.value })}/></div>
+              <Input value={form.whatsapp_gateway_url ?? ""} placeholder="https://wa.yourdomain.com" onChange={(e) => setForm({ ...form, whatsapp_gateway_url: e.target.value })}/>
+              <p className="text-xs text-muted-foreground">Base URL only, no trailing slash. The app calls <code>POST {"{url}"}/sendText</code> with the <code>api_key</code> header.</p>
+            </div>
             <div className="border-t pt-4 space-y-2">
-              <Label>Send a test Message</Label>
+              <Label>Send a test WhatsApp message</Label>
               <div className="flex gap-2">
                 <Input placeholder="Phone (e.g. 08137729634)" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}/>
                 <Button variant="outline" disabled={!testPhone || test.isPending} onClick={() => test.mutate("whatsapp")}>Send test</Button>

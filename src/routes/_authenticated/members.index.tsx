@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState, useRef } from "react";
@@ -16,7 +16,7 @@ import Papa from "papaparse";
 import { MemberProfileModal } from "@/components/member-profile-modal";
 
 export const Route = createFileRoute("/_authenticated/members/")({
-  head: () => ({ meta: [{ title: "Members — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Members — Nebc Akure CRM" }] }),
   component: MembersPage,
 });
 
@@ -29,15 +29,16 @@ function MembersPage() {
   const bulk = useServerFn(bulkInsertMembers);
   const syncSp = useServerFn(syncMembersFromSharepoint);
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { data, isLoading } = useQuery({ queryKey: ["members"], queryFn: () => list() });
   const [q, setQ] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  // 2. Add state for modal
-const [selectedMember, setSelectedMember] = useState<typeof data[0] | null>(null);
+type MemberRow = NonNullable<typeof data>[number];
+const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null);
 const [isModalOpen, setIsModalOpen] = useState(false);
 
   // 3. Add handler function
-const handleViewProfile = (member: typeof data[0]) => {
+const handleViewProfile = (member: MemberRow) => {
   setSelectedMember(member);
   setIsModalOpen(true);
 };
@@ -176,7 +177,7 @@ const handleViewProfile = (member: typeof data[0]) => {
         member={selectedMember}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onEdit={(member) => navigate({ to: `/members/${member.id}` })}
+        onEdit={(member) => navigate({ to: "/members/$id", params: { id: member.id } })}
       />
     </div>
   );

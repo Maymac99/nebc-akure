@@ -1,9 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const getDashboardStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }, { filter = "week" }: { filter?: "week" | "month" | "all" } = {}) => {
+  .inputValidator((d: { filter?: "week" | "month" | "all" } | undefined) =>
+    z.object({ filter: z.enum(["week", "month", "all"]).default("week") }).parse(d ?? {})
+  )
+  .handler(async ({ context, data }) => {
+    const { filter } = data;
     const { supabase } = context;
     const [{ count: memberCount }, { count: automationCount }, { data: members }] = await Promise.all([
       supabase.from("members").select("id", { count: "exact", head: true }),
