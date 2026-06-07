@@ -27,6 +27,8 @@ export type Database = {
           termii_api_key: string | null
           termii_sender_id: string | null
           updated_at: string
+          whatsapp_api_key: string | null
+          whatsapp_gateway_url: string | null
         }
         Insert: {
           church_address?: string | null
@@ -40,6 +42,8 @@ export type Database = {
           termii_api_key?: string | null
           termii_sender_id?: string | null
           updated_at?: string
+          whatsapp_api_key?: string | null
+          whatsapp_gateway_url?: string | null
         }
         Update: {
           church_address?: string | null
@@ -53,6 +57,8 @@ export type Database = {
           termii_api_key?: string | null
           termii_sender_id?: string | null
           updated_at?: string
+          whatsapp_api_key?: string | null
+          whatsapp_gateway_url?: string | null
         }
         Relationships: []
       }
