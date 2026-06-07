@@ -42,43 +42,107 @@ export async function sendSms(
   return body;
 }
 
+export type OpenWASettings = {
+  whatsapp_api_key: string | null;
+  whatsapp_gateway_url: string | null;
+  whatsapp_session_id: string | null;
+};
+
+export type WhatsAppTarget =
+  | { kind: "phone"; value: string }
+  | { kind: "group"; value: string };
+
+function resolveOpenWA(settings: OpenWASettings) {
+  const gateway = (settings.whatsapp_gateway_url || "").replace(/\/+$/, "");
+  if (!gateway) throw new Error("OpenWA gateway URL not configured in Settings.");
+  if (!settings.whatsapp_api_key) throw new Error("OpenWA API key not configured in Settings.");
+  if (!settings.whatsapp_session_id) throw new Error("OpenWA session ID not configured in Settings.");
+  return { gateway, apiKey: settings.whatsapp_api_key, sessionId: settings.whatsapp_session_id };
+}
+
+function toChatId(target: WhatsAppTarget): string {
+  if (target.kind === "group") {
+    const v = target.value.trim();
+    return v.endsWith("@g.us") ? v : `${v}@g.us`;
+  }
+  const v = target.value.trim();
+  if (v.endsWith("@c.us")) return v;
+  return `${formatNigerianPhone(v)}@c.us`;
+}
+
+/** Strip simple HTML tags for WhatsApp text (no rich rendering). */
+export function htmlToWhatsAppText(html: string): string {
+  return html
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, "$2 ($1)")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
+}
+
 export async function sendWhatsApp(
-  settings: { whatsapp_api_key: string | null; whatsapp_gateway_url: string | null },
-  phone: string,
+  settings: OpenWASettings,
+  target: WhatsAppTarget | string,
   message: string,
   mediaUrl?: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
-    const gateway = (settings.whatsapp_gateway_url || "").replace(/\/+$/, "");
-    if (!gateway) return { success: false, error: "OpenWA gateway URL not configured in Settings." };
-    if (!settings.whatsapp_api_key) return { success: false, error: "OpenWA API key not configured in Settings." };
+    const { gateway, apiKey, sessionId } = resolveOpenWA(settings);
+    const t: WhatsAppTarget = typeof target === "string" ? { kind: "phone", value: target } : target;
+    const chatId = toChatId(t);
+    const text = htmlToWhatsAppText(message);
 
-    const chatId = `${formatNigerianPhone(phone)}@c.us`;
-    const endpoint = mediaUrl ? `${gateway}/sendImage` : `${gateway}/sendText`;
+    const endpoint = mediaUrl
+      ? `${gateway}/api/sessions/${encodeURIComponent(sessionId)}/messages/send-image`
+      : `${gateway}/api/sessions/${encodeURIComponent(sessionId)}/messages/send-text`;
     const body = mediaUrl
-      ? { args: { to: chatId, file: mediaUrl, filename: "image", caption: message } }
-      : { args: { to: chatId, content: message } };
+      ? { chatId, url: mediaUrl, caption: text, filename: "image.jpg" }
+      : { chatId, text };
 
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "api_key": settings.whatsapp_api_key,
-        "Authorization": `Bearer ${settings.whatsapp_api_key}`,
+        "x-api-key": apiKey,
       },
       body: JSON.stringify(body),
     });
 
-    const text = await response.text();
+    const raw = await response.text();
     if (!response.ok) {
-      return { success: false, error: `OpenWA ${response.status}: ${text.slice(0, 200)}` };
+      return { success: false, error: `OpenWA ${response.status}: ${raw.slice(0, 200)}` };
     }
     let parsed: any = null;
-    try { parsed = JSON.parse(text); } catch { /* non-json ok */ }
-    return { success: true, messageId: parsed?.response ?? parsed?.id ?? undefined };
+    try { parsed = JSON.parse(raw); } catch { /* non-json ok */ }
+    return { success: true, messageId: parsed?.id ?? parsed?.messageId ?? parsed?.data?.id ?? undefined };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Unknown error" };
   }
+}
+
+export async function listOpenWAGroups(
+  settings: OpenWASettings
+): Promise<{ id: string; name: string }[]> {
+  const { gateway, apiKey, sessionId } = resolveOpenWA(settings);
+  const res = await fetch(
+    `${gateway}/api/sessions/${encodeURIComponent(sessionId)}/groups`,
+    { headers: { "x-api-key": apiKey } }
+  );
+  const raw = await res.text();
+  if (!res.ok) throw new Error(`OpenWA ${res.status}: ${raw.slice(0, 200)}`);
+  let data: any = null;
+  try { data = JSON.parse(raw); } catch { throw new Error("OpenWA returned non-JSON groups payload"); }
+  const arr: any[] = Array.isArray(data) ? data : (data?.data ?? data?.groups ?? []);
+  return arr
+    .map((g) => ({
+      id: String(g.id ?? g.groupId ?? g._serialized ?? ""),
+      name: String(g.name ?? g.subject ?? g.title ?? g.id ?? "Unnamed"),
+    }))
+    .filter((g) => g.id);
 }
 
 export async function sendTelegram(

@@ -154,11 +154,23 @@ async function runOneStep(run: any, settings: any) {
       await sendSms(settings, member.phone, msg);
       stepMessage = `Sent SMS to ${member.phone}`;
     } else if (node.type === "whatsapp") {
-      if (!member.phone) throw new Error("Member has no phone");
-      const msg = applyMergeTags(node.data?.message ?? node.data?.html ?? "", member);
-      const { success, error } = await sendWhatsApp(settings, member.phone, msg);
+      const targetKind = node.data?.target_kind === "group" ? "group" : "phone";
+      const raw = node.data?.message ?? node.data?.html ?? "";
+      const msg = applyMergeTags(raw, member);
+      let target: { kind: "phone" | "group"; value: string };
+      if (targetKind === "group") {
+        const gid = node.data?.group_id;
+        if (!gid) throw new Error("WhatsApp step has no group selected");
+        target = { kind: "group", value: String(gid) };
+      } else {
+        if (!member.phone) throw new Error("Member has no phone");
+        target = { kind: "phone", value: member.phone };
+      }
+      const { success, error } = await sendWhatsApp(settings, target, msg);
       if (!success) throw new Error(error || "WhatsApp send failed");
-      stepMessage = `Sent WhatsApp to ${member.phone}`;
+      stepMessage = targetKind === "group"
+        ? `Sent WhatsApp to group ${node.data?.group_name ?? node.data?.group_id}`
+        : `Sent WhatsApp to ${member.phone}`;
     } else if (node.type === "telegram") {
       const html = applyMergeTags(node.data?.html ?? "", {
         ...member,

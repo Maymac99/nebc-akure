@@ -4,12 +4,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { getSettings, updateSettings, testIntegration } from "@/lib/settings.functions";
 import { getGoogleStatus, startGoogleConnect, disconnectGoogle } from "@/lib/google-oauth.functions";
+import { listWhatsAppGroups, sendWhatsAppTest } from "@/lib/whatsapp.functions";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MessageSquare, Send, Church, Mail, Share2, Plus, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,11 +27,22 @@ function SettingsPage() {
   const gStatusFn = useServerFn(getGoogleStatus);
   const gStartFn = useServerFn(startGoogleConnect);
   const gDisconnectFn = useServerFn(disconnectGoogle);
+  const listGroupsFn = useServerFn(listWhatsAppGroups);
+  const waTestFn = useServerFn(sendWhatsAppTest);
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["settings"], queryFn: () => getFn() });
   const { data: gStatus } = useQuery({ queryKey: ["google-status"], queryFn: () => gStatusFn() });
   const [form, setForm] = useState<any>(null);
   const [testPhone, setTestPhone] = useState("");
+  const [waTarget, setWaTarget] = useState<"phone" | "group">("phone");
+  const [waGroupId, setWaGroupId] = useState("");
+  const [waMessage, setWaMessage] = useState("");
+  const groupsQ = useQuery({
+    queryKey: ["wa-groups"],
+    queryFn: () => listGroupsFn(),
+    enabled: waTarget === "group",
+    retry: false,
+  });
 
   useEffect(() => { if (data) setForm(data); }, [data]);
 
@@ -56,6 +69,7 @@ function SettingsPage() {
       from_name: form.from_name ?? "",
       whatsapp_api_key: form.whatsapp_api_key || null,
       whatsapp_gateway_url: form.whatsapp_gateway_url || null,
+      whatsapp_session_id: form.whatsapp_session_id || null,
       termii_api_key: form.termii_api_key || null,
       termii_sender_id: form.termii_sender_id || null,
       telegram_bot_token: form.telegram_bot_token || null,
@@ -80,6 +94,17 @@ function SettingsPage() {
     },
   }),
     onSuccess: () => toast.success("Test sent"),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const waTest = useMutation({
+    mutationFn: () => waTestFn({
+      data: {
+        target: { kind: waTarget, value: waTarget === "group" ? waGroupId : testPhone },
+        message: waMessage || undefined,
+      },
+    }),
+    onSuccess: () => toast.success("WhatsApp test sent"),
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -136,22 +161,52 @@ function SettingsPage() {
         <TabsContent value="whatsapp">
           <Card className="p-6 space-y-4">
             <p className="text-sm text-muted-foreground">
-              WhatsApp messages are sent via your self-hosted{" "}
-              <a href="https://github.com/open-wa/wa-automate-nodejs" target="_blank" rel="noreferrer" className="underline">OpenWA</a>{" "}
-              gateway. Start <code>@open-wa/wa-automate</code> on your VPS with an API key, scan the QR with the church WhatsApp number, then paste the public gateway URL and the same API key below.
+              WhatsApp messages are sent via your self-hosted <b>OpenWA</b> gateway.
+              Create a session in the OpenWA dashboard, scan the QR with the church WhatsApp number,
+              then paste the gateway URL, API key, and session ID below.
             </p>
+            <div className="space-y-2"><Label>Gateway URL</Label>
+              <Input value={form.whatsapp_gateway_url ?? ""} placeholder="https://openwa-production-cef0.up.railway.app" onChange={(e) => setForm({ ...form, whatsapp_gateway_url: e.target.value })}/>
+              <p className="text-xs text-muted-foreground">Base URL only, no trailing slash and no <code>/api</code> suffix.</p>
+            </div>
             <div className="space-y-2"><Label>OpenWA API key</Label>
               <Input type="password" value={form.whatsapp_api_key ?? ""} onChange={(e) => setForm({ ...form, whatsapp_api_key: e.target.value })}/></div>
-            <div className="space-y-2"><Label>Gateway URL</Label>
-              <Input value={form.whatsapp_gateway_url ?? ""} placeholder="https://wa.yourdomain.com" onChange={(e) => setForm({ ...form, whatsapp_gateway_url: e.target.value })}/>
-              <p className="text-xs text-muted-foreground">Base URL only, no trailing slash. The app calls <code>POST {"{url}"}/sendText</code> with the <code>api_key</code> header.</p>
+            <div className="space-y-2"><Label>Session ID</Label>
+              <Input value={form.whatsapp_session_id ?? ""} placeholder="e.g. church-main" onChange={(e) => setForm({ ...form, whatsapp_session_id: e.target.value })}/>
+              <p className="text-xs text-muted-foreground">Name of the session you created in the OpenWA dashboard.</p>
             </div>
-            <div className="border-t pt-4 space-y-2">
+            <div className="border-t pt-4 space-y-3">
               <Label>Send a test WhatsApp message</Label>
-              <div className="flex gap-2">
-                <Input placeholder="Phone (e.g. 08137729634)" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}/>
-                <Button variant="outline" disabled={!testPhone || test.isPending} onClick={() => test.mutate("whatsapp")}>Send test</Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={waTarget} onValueChange={(v) => setWaTarget(v as any)}>
+                  <SelectTrigger><SelectValue/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="phone">Direct number</SelectItem>
+                    <SelectItem value="group">Group</SelectItem>
+                  </SelectContent>
+                </Select>
+                {waTarget === "phone" ? (
+                  <Input placeholder="Phone (e.g. 08137729634)" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}/>
+                ) : (
+                  <Select value={waGroupId} onValueChange={setWaGroupId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={groupsQ.isLoading ? "Loading groups…" : groupsQ.error ? "Failed to load" : "Pick a group"}/>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(groupsQ.data ?? []).map((g) => (
+                        <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
+              {waTarget === "group" && groupsQ.error && (
+                <p className="text-xs text-destructive">{(groupsQ.error as Error).message}</p>
+              )}
+              <Textarea rows={3} placeholder="Optional message (defaults to a test line)" value={waMessage} onChange={(e) => setWaMessage(e.target.value)}/>
+              <Button variant="outline" disabled={waTest.isPending || (waTarget === "phone" ? !testPhone : !waGroupId)} onClick={() => waTest.mutate()}>
+                {waTest.isPending ? "Sending…" : "Send test"}
+              </Button>
             </div>
           </Card>
         </TabsContent>        

@@ -29,6 +29,7 @@ export type Database = {
           updated_at: string
           whatsapp_api_key: string | null
           whatsapp_gateway_url: string | null
+          whatsapp_session_id: string | null
         }
         Insert: {
           church_address?: string | null
@@ -44,6 +45,7 @@ export type Database = {
           updated_at?: string
           whatsapp_api_key?: string | null
           whatsapp_gateway_url?: string | null
+          whatsapp_session_id?: string | null
         }
         Update: {
           church_address?: string | null
@@ -59,6 +61,7 @@ export type Database = {
           updated_at?: string
           whatsapp_api_key?: string | null
           whatsapp_gateway_url?: string | null
+          whatsapp_session_id?: string | null
         }
         Relationships: []
       }
