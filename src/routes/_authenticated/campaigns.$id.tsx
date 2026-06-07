@@ -19,7 +19,7 @@ import { ArrowLeft, Save, Send, Calendar, X } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/campaigns/$id")({
-  head: () => ({ meta: [{ title: "Edit campaign — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Edit campaign — Nebc Akure CRM" }] }),
   component: CampaignEditor,
 });
 

@@ -73,7 +73,7 @@ function AuthPage() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary text-primary-foreground mb-2">
             <Church className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold">Church CRM</h1>
+          <h1 className="text-2xl font-bold">Nebc Akure CRM</h1>
           <p className="text-sm text-muted-foreground">
             {mode === "signin" ? "Sign in to manage your members" : "Create your admin account"}
           </p>

@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/runs")({
-  head: () => ({ meta: [{ title: "Run history — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Run history — Nebc Akure CRM" }] }),
   component: RunsPage,
 });
 

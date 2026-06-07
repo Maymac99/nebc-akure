@@ -8,7 +8,7 @@ import { getDashboardStats } from "@/lib/dashboard.functions";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Nebc Akure CRM" }] }),
   component: Dashboard,
 });
 

@@ -10,7 +10,7 @@ import { Plus, Trash2, Workflow, Cake, Heart } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/automations/")({
-  head: () => ({ meta: [{ title: "Automations — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Automations — Nebc Akure CRM" }] }),
   component: AutomationsPage,
 });
 

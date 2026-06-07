@@ -9,7 +9,7 @@ import { Plus, Trash2, MessageSquare, Mail, Send } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/campaigns/")({
-  head: () => ({ meta: [{ title: "Campaigns — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Campaigns — Nebc Akure CRM" }] }),
   component: CampaignsPage,
 });
 

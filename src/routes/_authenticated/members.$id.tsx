@@ -5,7 +5,7 @@ import { MemberForm } from "@/components/member-form";
 import { getMember } from "@/lib/members.functions";
 
 export const Route = createFileRoute("/_authenticated/members/$id")({
-  head: () => ({ meta: [{ title: "Edit member — Church CRM" }] }),
+  head: () => ({ meta: [{ title: "Edit member — Nebc Akure CRM" }] }),
   component: EditMember,
 });
 
