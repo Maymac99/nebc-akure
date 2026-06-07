@@ -325,3 +325,86 @@ function WaitInspector({ value, onChange }: { value: WaitConfig; onChange: (v: W
     </div>
   );
 }
+
+function WhatsAppInspector({ data, onChange }: { data: any; onChange: (patch: any) => void }) {
+  const listGroupsFn = useServerFn(listWhatsAppGroups);
+  const testFn = useServerFn(sendWhatsAppTest);
+  const targetKind: "member" | "group" = data?.target_kind === "group" ? "group" : "member";
+  const [testPhone, setTestPhone] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const groupsQ = useQuery({
+    queryKey: ["wa-groups"],
+    queryFn: () => listGroupsFn(),
+    enabled: targetKind === "group",
+    retry: false,
+  });
+
+  const sendTest = async () => {
+    setSending(true);
+    try {
+      const message = String(data?.html ?? "").replace(/\{\{first_name\}\}/g, "there").replace(/\{\{full_name\}\}/g, "Test User").replace(/\{\{title\}\}/g, "");
+      if (targetKind === "group") {
+        if (!data?.group_id) { toast.error("Pick a group first"); return; }
+        await testFn({ data: { target: { kind: "group", value: data.group_id }, message } });
+      } else {
+        if (!testPhone) { toast.error("Enter a test phone number"); return; }
+        await testFn({ data: { target: { kind: "phone", value: testPhone }, message } });
+      }
+      toast.success("WhatsApp test sent");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally { setSending(false); }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label>Send to</Label>
+        <Select value={targetKind} onValueChange={(v) => onChange({ target_kind: v, ...(v === "member" ? { group_id: null, group_name: null } : {}) })}>
+          <SelectTrigger><SelectValue/></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="member">Member's number</SelectItem>
+            <SelectItem value="group">WhatsApp group</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {targetKind === "group" && (
+        <div className="space-y-2">
+          <Label>Group</Label>
+          <Select
+            value={data?.group_id ?? ""}
+            onValueChange={(v) => {
+              const g = (groupsQ.data ?? []).find((x) => x.id === v);
+              onChange({ group_id: v, group_name: g?.name ?? v });
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={groupsQ.isLoading ? "Loading groups…" : groupsQ.error ? "Failed to load" : "Pick a group"}/>
+            </SelectTrigger>
+            <SelectContent>
+              {(groupsQ.data ?? []).map((g) => (
+                <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {groupsQ.error && <p className="text-xs text-destructive">{(groupsQ.error as Error).message}</p>}
+        </div>
+      )}
+      <div className="space-y-2">
+        <Label>Message</Label>
+        <Textarea rows={8} value={data?.html ?? ""} onChange={(e) => onChange({ html: e.target.value })}/>
+        <p className="text-xs text-muted-foreground">Plain text. HTML tags are stripped before sending.</p>
+      </div>
+      <div className="border-t pt-3 space-y-2">
+        <Label>Send a test</Label>
+        {targetKind === "member" && (
+          <Input placeholder="Test phone (e.g. 08137729634)" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}/>
+        )}
+        <Button size="sm" variant="outline" disabled={sending} onClick={sendTest} className="w-full">
+          {sending ? "Sending…" : "Send test message"}
+        </Button>
+      </div>
+    </div>
+  );
+}
