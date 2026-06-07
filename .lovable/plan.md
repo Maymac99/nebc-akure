@@ -1,52 +1,117 @@
-## 1. Email editor: rows/columns + style panel + HTML↔blocks sync
+## Goal
 
-Rebuild `src/components/email-block-editor.tsx` and `src/lib/email-blocks.tsx`:
+Reconfigure WhatsApp end-to-end against the new OpenWA gateway
+(`https://openwa-production-cef0.up.railway.app/api/docs`), add a
+"Send to group" option to the WhatsApp automation step, and make sending
+test messages possible both from Settings and from inside the automation
+builder.
 
-- **New schema**: top-level `rows[]`; each row has `bgColor`, `padding`, `border` (width/color/radius), and `columns[]` (1–4). Each column has its own `bgColor`/`padding`/`border` and a list of content blocks (heading, text, image, button, divider, spacer) — same block types as today.
-- **Canvas**: stacked rows; inside each row, columns laid out as a responsive table (table-based HTML for email-client compatibility, flex on the editor screen). Click a row/column/block to open a right-side **Style panel** (bg color, padding, border width/color/radius, text alignment, column count picker for rows).
-- **Toolbar**: "Add row" with column-count presets (1, 2, 3, 1+2, 2+1); inside a column, "+ Add block" menu.
-- **Tabs**: Design | HTML | Preview.
-  - HTML tab is editable. On blur/Apply, we parse the HTML back into the row/column/block schema (best-effort: recognized table layout = rows/cols; `<h1-3>`, `<p>`, `<img>`, `<a class="btn">`, `<hr>`, spacer divs → blocks; unrecognized markup falls into a single `html` passthrough block per column so nothing is lost).
-  - Switching back to Design re-renders from the parsed schema.
-- **Renderer** (`renderEmail`): emits table-based responsive HTML wrapping rows → `<table>` rows, columns → `<td>` with inline styles; existing merge-tag logic preserved.
-- **Migration**: existing flat `blocks[]` content is auto-wrapped into a single row with one column on load (no DB migration needed; handled in the loader).
+## New OpenWA API (what changes)
 
-## 2. SharePoint Excel → members (manual sync, children inherit parent contact)
+- Auth header is now `x-api-key: <API_KEY>` (not `api_key`/`Bearer`).
+- All sends are scoped to a session:
+  `POST /api/sessions/{sessionId}/messages/send-text`
+  body: `{ "chatId": "234XXXXXXXXXX@c.us" | "<groupId>@g.us", "text": "..." }`
+- Image send:
+  `POST /api/sessions/{sessionId}/messages/send-image`
+  body: `{ chatId, url, caption?, filename? }`
+- Group list (for picker):
+  `GET /api/sessions/{sessionId}/groups` → array with `id` + `name`/`subject`
+- Validate key: `POST /api/auth/validate` with `x-api-key`.
 
-- Link the **Microsoft SharePoint** connector via `standard_connectors--connect` (you'll authorize once).
-- New server fn `syncMembersFromSharepoint` (admin-only): fetches the file via the gateway, parses the workbook with `xlsx` (Worker-safe), maps columns to member fields, then post-processes:
-  - Group rows by normalized phone number.
-  - For any row with empty email, fill it from another row in the same phone group that has an email (parent's email).
-  - Upsert by composite key (phone + full_name) so re-syncs don't duplicate.
-- New **"Sync from SharePoint"** button on `/members` that calls the fn and toasts a summary (added / updated / inherited-email count). The file URL is stored server-side as a constant (you provided it).
+## 1. Settings (Settings → WhatsApp tab)
 
-## 3. Gmail sending (per-admin Google OAuth)
+Add a `whatsapp_session_id` column to `app_settings` and update the form:
 
-Per-user OAuth, not the workspace connector — each admin signs in with their own Google.
+- **Gateway URL** (existing) — e.g. `https://openwa-production-cef0.up.railway.app`
+- **API key** (existing, renamed label to "OpenWA API key")
+- **Session ID** (new) — text input
+- **Test send** block:
+  - Target type select: *Direct number* / *Group*
+  - If *Direct number*: phone input (existing behavior)
+  - If *Group*: dropdown populated by calling a new
+    `listWhatsAppGroups` server fn that hits
+    `GET /api/sessions/{sessionId}/groups`
+  - Optional test message text (defaults to "Test from {{church_name}}")
+  - "Send test" button
 
-- Add **Settings → Google Email** card: "Connect Google" button that triggers a Google OAuth popup with the `gmail.send` scope. Tokens are stored per-admin in a new `user_google_tokens` table (RLS: each admin reads/writes only their own row).
-- The OAuth client ID/secret are project-wide secrets I'll request (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`). I'll create a public callback route `/api/public/google-oauth/callback` to exchange the code.
-- New server helper `sendGmail(userId, to, subject, html)`: pulls/refreshes the admin's tokens, posts to `gmail.googleapis.com/.../messages/send` with a base64url-encoded RFC2822 message.
-- Wire campaign email sender (`campaign-engine.server.ts`) and any future automation email step to call `sendGmail` using the campaign's `created_by` admin tokens. If that admin isn't connected → recipient marked failed with a clear "Connect Google in Settings" error.
+The save flow persists session_id alongside the other WhatsApp fields.
+
+## 2. Channel sender rewrite (`src/lib/channels.server.ts`)
+
+Rewrite `sendWhatsApp` to:
+
+- Require `whatsapp_gateway_url`, `whatsapp_api_key`, `whatsapp_session_id`.
+- Accept either `{ kind: "phone", value }` or `{ kind: "group", value }` as target.
+- Build `chatId`: phone → `${formatNigerianPhone(value)}@c.us`,
+  group → value already ends with `@g.us` (or append it).
+- POST to `${gateway}/api/sessions/${sessionId}/messages/send-text` with
+  header `x-api-key`.
+- Image path uses `send-image` with `{ url, caption }` (no `base64` for now).
+
+Return shape stays `{ success, messageId?, error? }`.
+
+Add a `listOpenWAGroups(settings)` helper that returns
+`[{ id, name }]` from `/api/sessions/{sessionId}/groups`.
+
+## 3. New server functions (`src/lib/whatsapp.functions.ts`)
+
+- `listWhatsAppGroups()` — reads settings, calls `listOpenWAGroups`, returns
+  the dropdown payload. Admin-only.
+- `sendWhatsAppTest({ target: { kind, value }, message })` — used by both
+  Settings and the Automation Builder's "Send test" button.
+
+Extend `testIntegration` to accept the new shape OR add a thin wrapper that
+calls `sendWhatsAppTest`. (Pick wrapper to keep `testIntegration` intact for
+SMS/Telegram.)
+
+## 4. Automation step — "Send WhatsApp"
+
+In `src/components/automation-builder.tsx`, expand the whatsapp inspector:
+
+- New field **Send to**: *Member's number* (default) | *Group*
+- If *Group*: a dropdown populated by `listWhatsAppGroups` showing group
+  names; selecting one stores the group id on node data
+  (`{ target_kind: "group", group_id, group_name }`).
+- Existing message textarea stays (HTML stripped → text for OpenWA; we'll
+  convert basic `<b>`/`<i>`/`<a>` into plain text + URL since WhatsApp
+  text doesn't render HTML).
+- Add **"Send test"** button in the inspector that calls
+  `sendWhatsAppTest` with the configured target (for group: send to the
+  selected group; for member: prompt for a test phone number inline).
+
+In `src/lib/automation-engine.server.ts` update the `whatsapp` branch:
+
+- If `node.data.target_kind === "group"` use `{ kind: "group", value: group_id }`.
+- Else fall back to member phone (existing behavior).
+
+## 5. Database migration
+
+```sql
+ALTER TABLE public.app_settings
+  ADD COLUMN IF NOT EXISTS whatsapp_session_id text;
+```
+No new grants (existing app_settings policies cover it).
 
 ## Technical details
 
-- New tables (one migration):
-  - `user_google_tokens` (user_id PK, access_token, refresh_token, expiry, scope, email)
-- New files:
-  - `src/lib/sharepoint-sync.functions.ts`, `src/lib/sharepoint-sync.server.ts`
-  - `src/lib/google-oauth.server.ts`, `src/lib/gmail.server.ts`, `src/lib/google-oauth.functions.ts`
-  - `src/routes/api/public/google-oauth/callback.ts`
-- Updated files:
-  - `src/components/email-block-editor.tsx` (full rebuild)
-  - `src/lib/email-blocks.tsx` (new schema + renderer + back-compat loader)
-  - `src/lib/campaign-engine.server.ts` (route email through `sendGmail`)
-  - `src/routes/_authenticated/members.index.tsx` (Sync button)
-  - `src/routes/_authenticated/settings.tsx` (Google connect card)
-- Secrets I'll need from you after approval: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (I'll give you the redirect URI to paste into Google Cloud Console).
-- `xlsx` will be added via `bun add xlsx`.
+- Files touched:
+  - `supabase/migrations/<ts>_whatsapp_session_id.sql` (new)
+  - `src/lib/channels.server.ts` (rewrite `sendWhatsApp` + add `listOpenWAGroups`)
+  - `src/lib/whatsapp.functions.ts` (new server fns: list groups, test send)
+  - `src/lib/settings.functions.ts` (add `whatsapp_session_id` to zod + update)
+  - `src/routes/_authenticated/settings.tsx` (WhatsApp tab UI + group picker)
+  - `src/components/automation-builder.tsx` (target picker + test button)
+  - `src/lib/automation-engine.server.ts` (route group vs member)
+  - `src/integrations/supabase/types.ts` will regenerate after migration
+- Phone normalization for Nigerian numbers stays unchanged.
+- HTML in stored whatsapp message is stripped to plain text before sending
+  (OpenWA text doesn't render HTML); link tags become `text (url)`.
 
 ## What I'm NOT doing this turn
-- Cron-based auto-sync (you chose manual).
-- Daily scheduled campaign cron wiring (already exists, untouched).
-- Backfilling the existing `campaigns.content` rows — old single-column layout still renders fine via the back-compat wrapper.
+
+- Group multi-select / broadcast lists.
+- Auto-creating the OpenWA session or scanning a QR code from inside the
+  app — you create/start the session in the OpenWA dashboard, then paste
+  the session id.
+- Webhook/inbound message handling.
