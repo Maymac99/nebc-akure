@@ -15,7 +15,7 @@ const settingsInput = z.object({
   church_address: z.string().trim().max(500).default(""),
   from_name: z.string().trim().max(200).optional(),
   whatsapp_api_key: z.string().trim().max(500).optional().nullable(),
-  whatsapp_gateway_url: z.string().trim().max(40).optional().nullable(),
+  whatsapp_gateway_url: z.string().trim().max(500).optional().nullable(),
   termii_api_key: z.string().trim().max(500).optional().nullable(),
   termii_sender_id: z.string().trim().max(40).optional().nullable(),
   telegram_bot_token: z.string().trim().max(200).optional().nullable(),
