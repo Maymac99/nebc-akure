@@ -18,6 +18,10 @@ import { Badge } from "@/components/ui/badge";
 import { EmailBlockEditor } from "@/components/email-block-editor";
 import type { EmailContent } from "@/lib/email-blocks";
 import { normalizeWait, describeWait, type WaitConfig } from "@/lib/wait-utils";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { listWhatsAppGroups, sendWhatsAppTest } from "@/lib/whatsapp.functions";
+import { toast } from "sonner";
 
 type NodeData = Record<string, any>;
 
@@ -106,7 +110,7 @@ export function AutomationBuilder({
         ],
       },
       telegram: { html: "🎉 <b>Birthday</b>\nName: {{full_name}}" },
-      whatsapp: { html: "🎉 <b>Birthday</b>\nName: {{full_name}}" }
+      whatsapp: { html: "🎉 Birthday\nName: {{full_name}}", target_kind: "member" }
     };
     const x = 250 + Math.random() * 100;
     const y = 200 + nodes.length * 120;
@@ -234,12 +238,7 @@ export function AutomationBuilder({
             </div>
           )}
           {selected.type === "whatsapp" && (
-            <div className="space-y-2">
-              <Label>Whatsapp (HTML)</Label>
-              <Textarea rows={8} value={(selected.data as any).html ?? ""}
-                onChange={(e) => updateNodeData({ html: e.target.value })}/>
-              <p className="text-xs text-muted-foreground">Supports &lt;b&gt;, &lt;i&gt;, &lt;a href&gt;.</p>
-            </div>
+            <WhatsAppInspector data={selected.data as any} onChange={updateNodeData}/>
           )}
           {selected.type === "email" && (
             <p className="text-xs text-muted-foreground">Open the email editor below the canvas to design this message.</p>
