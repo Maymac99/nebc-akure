@@ -17,13 +17,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedRunsRouteImport } from './routes/_authenticated/runs'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
 import { Route as AuthenticatedCampaignsIndexRouteImport } from './routes/_authenticated/campaigns.index'
 import { Route as AuthenticatedAutomationsIndexRouteImport } from './routes/_authenticated/automations.index'
+import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
 import { Route as AuthenticatedMembersNewRouteImport } from './routes/_authenticated/members.new'
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
 import { Route as AuthenticatedCampaignsIdRouteImport } from './routes/_authenticated/campaigns.$id'
 import { Route as AuthenticatedAutomationsIdRouteImport } from './routes/_authenticated/automations.$id'
+import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
 import { Route as ApiPublicGoogleOauthCallbackRouteImport } from './routes/api/public/google-oauth/callback'
 import { Route as ApiPublicCronScanAutomationsRouteImport } from './routes/api/public/cron/scan-automations'
 import { Route as ApiPublicCronProcessRunsRouteImport } from './routes/api/public/cron/process-runs'
@@ -68,6 +71,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMembersIndexRoute =
   AuthenticatedMembersIndexRouteImport.update({
     id: '/members/',
@@ -85,6 +93,12 @@ const AuthenticatedAutomationsIndexRoute =
     id: '/automations/',
     path: '/automations/',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAttendanceIndexRoute =
+  AuthenticatedAttendanceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
   } as any)
 const AuthenticatedMembersNewRoute = AuthenticatedMembersNewRouteImport.update({
   id: '/members/new',
@@ -107,6 +121,12 @@ const AuthenticatedAutomationsIdRoute =
     id: '/automations/$id',
     path: '/automations/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAttendanceIdRoute =
+  AuthenticatedAttendanceIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
   } as any)
 const ApiPublicGoogleOauthCallbackRoute =
   ApiPublicGoogleOauthCallbackRouteImport.update({
@@ -138,13 +158,16 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-of-service': typeof TermsOfServiceRoute
+  '/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/attendance/$id': typeof AuthenticatedAttendanceIdRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/automations/': typeof AuthenticatedAutomationsIndexRoute
   '/campaigns/': typeof AuthenticatedCampaignsIndexRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
@@ -161,10 +184,12 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/attendance/$id': typeof AuthenticatedAttendanceIdRoute
   '/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/new': typeof AuthenticatedMembersNewRoute
+  '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/automations': typeof AuthenticatedAutomationsIndexRoute
   '/campaigns': typeof AuthenticatedCampaignsIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
@@ -180,13 +205,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-of-service': typeof TermsOfServiceRoute
+  '/_authenticated/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/runs': typeof AuthenticatedRunsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRoute
   '/_authenticated/automations/$id': typeof AuthenticatedAutomationsIdRoute
   '/_authenticated/campaigns/$id': typeof AuthenticatedCampaignsIdRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/members/new': typeof AuthenticatedMembersNewRoute
+  '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/automations/': typeof AuthenticatedAutomationsIndexRoute
   '/_authenticated/campaigns/': typeof AuthenticatedCampaignsIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
@@ -202,13 +230,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacy-policy'
     | '/terms-of-service'
+    | '/attendance'
     | '/dashboard'
     | '/runs'
     | '/settings'
+    | '/attendance/$id'
     | '/automations/$id'
     | '/campaigns/$id'
     | '/members/$id'
     | '/members/new'
+    | '/attendance/'
     | '/automations/'
     | '/campaigns/'
     | '/members/'
@@ -225,10 +256,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/runs'
     | '/settings'
+    | '/attendance/$id'
     | '/automations/$id'
     | '/campaigns/$id'
     | '/members/$id'
     | '/members/new'
+    | '/attendance'
     | '/automations'
     | '/campaigns'
     | '/members'
@@ -243,13 +276,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacy-policy'
     | '/terms-of-service'
+    | '/_authenticated/attendance'
     | '/_authenticated/dashboard'
     | '/_authenticated/runs'
     | '/_authenticated/settings'
+    | '/_authenticated/attendance/$id'
     | '/_authenticated/automations/$id'
     | '/_authenticated/campaigns/$id'
     | '/_authenticated/members/$id'
     | '/_authenticated/members/new'
+    | '/_authenticated/attendance/'
     | '/_authenticated/automations/'
     | '/_authenticated/campaigns/'
     | '/_authenticated/members/'
@@ -329,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/attendance': {
+      id: '/_authenticated/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/members/': {
       id: '/_authenticated/members/'
       path: '/members'
@@ -349,6 +392,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/automations/'
       preLoaderRoute: typeof AuthenticatedAutomationsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/attendance/': {
+      id: '/_authenticated/attendance/'
+      path: '/'
+      fullPath: '/attendance/'
+      preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
     }
     '/_authenticated/members/new': {
       id: '/_authenticated/members/new'
@@ -377,6 +427,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/automations/$id'
       preLoaderRoute: typeof AuthenticatedAutomationsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/attendance/$id': {
+      id: '/_authenticated/attendance/$id'
+      path: '/$id'
+      fullPath: '/attendance/$id'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
     }
     '/api/public/google-oauth/callback': {
       id: '/api/public/google-oauth/callback'
@@ -409,7 +466,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAttendanceRouteChildren {
+  AuthenticatedAttendanceIdRoute: typeof AuthenticatedAttendanceIdRoute
+  AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
+}
+
+const AuthenticatedAttendanceRouteChildren: AuthenticatedAttendanceRouteChildren =
+  {
+    AuthenticatedAttendanceIdRoute: AuthenticatedAttendanceIdRoute,
+    AuthenticatedAttendanceIndexRoute: AuthenticatedAttendanceIndexRoute,
+  }
+
+const AuthenticatedAttendanceRouteWithChildren =
+  AuthenticatedAttendanceRoute._addFileChildren(
+    AuthenticatedAttendanceRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -423,6 +497,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedRunsRoute: AuthenticatedRunsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
