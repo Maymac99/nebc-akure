@@ -2,13 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState, useRef } from "react";
-import { listMembers, deleteMember, bulkInsertMembers } from "@/lib/members.functions";
+import { listMembers, deleteMember, bulkInsertMembers, normalizeAllMembers } from "@/lib/members.functions";
 import { syncMembersFromSharepoint } from "@/lib/sharepoint-sync.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Plus, Search, Cake, Heart, Phone, Mail, Pencil, Trash2, Upload, Download, RefreshCw } from "lucide-react";
+import { Eye, Plus, Search, Cake, Heart, Phone, Mail, Pencil, Trash2, Upload, Download, RefreshCw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import Papa from "papaparse";
 
@@ -28,6 +28,7 @@ function MembersPage() {
   const del = useServerFn(deleteMember);
   const bulk = useServerFn(bulkInsertMembers);
   const syncSp = useServerFn(syncMembersFromSharepoint);
+  const normalizeFn = useServerFn(normalizeAllMembers);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data, isLoading } = useQuery({ queryKey: ["members"], queryFn: () => list() });
@@ -47,6 +48,15 @@ const handleViewProfile = (member: MemberRow) => {
     mutationFn: () => syncSp({}),
     onSuccess: (r) => {
       toast.success(`SharePoint sync: ${r.added} added, ${r.updated} updated, ${r.inherited} inherited parent email${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+      qc.invalidateQueries({ queryKey: ["members"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const normalizeMut = useMutation({
+    mutationFn: () => normalizeFn({}),
+    onSuccess: (r) => {
+      toast.success(`Normalized ${r.updated} members (${r.diaspora} tagged diaspora).`);
       qc.invalidateQueries({ queryKey: ["members"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -126,6 +136,10 @@ const handleViewProfile = (member: MemberRow) => {
           <Button variant="outline" disabled={syncMut.isPending} onClick={() => syncMut.mutate()}>
             <RefreshCw className={`w-4 h-4 mr-2 ${syncMut.isPending ? "animate-spin" : ""}`}/>
             {syncMut.isPending ? "Syncing…" : "Sync from SharePoint"}
+          </Button>
+          <Button variant="outline" disabled={normalizeMut.isPending} onClick={() => normalizeMut.mutate()}>
+            <Wand2 className="w-4 h-4 mr-2"/>
+            {normalizeMut.isPending ? "Normalizing…" : "Normalize names & tags"}
           </Button>
           <Button variant="outline" onClick={() => fileRef.current?.click()}><Upload className="w-4 h-4 mr-2"/>Import CSV</Button>
           <Button variant="outline" onClick={exportCsv}><Download className="w-4 h-4 mr-2"/>Export</Button>

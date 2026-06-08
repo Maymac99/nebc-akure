@@ -1,6 +1,7 @@
 // Server-only SharePoint sync. Pulls the church Excel file and upserts members.
 import * as XLSX from "xlsx";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { deriveFromFullName, applyDiasporaTag } from "./member-name";
 
 // User-provided shared Excel URL.
 const SHARED_FILE_URL =
@@ -119,9 +120,11 @@ type ParsedMember = {
 function parseRows(rows: RawRow[]): ParsedMember[] {
   const out: ParsedMember[] = [];
   for (const r of rows) {
-    const full_name = pick(r, ["full name","name","fullname"]);
-    if (!full_name) continue;
-    const first_name = pick(r, ["first name","firstname"]) || full_name.split(/\s+/)[0];
+    const rawFull = pick(r, ["full name","name","fullname"]);
+    if (!rawFull) continue;
+    const d = deriveFromFullName(rawFull);
+    const full_name = d.cleaned || rawFull;
+    const first_name = d.firstName || pick(r, ["first name","firstname"]) || rawFull.split(/\s+/)[0];
     const g = pick(r, ["gender","sex"]).toLowerCase();
     const gender: ParsedMember["gender"] = g.startsWith("m") ? "male" : g.startsWith("f") ? "female" : "unspecified";
     const phone = normPhone(pick(r, ["phone","mobile","contact","tel","number"]));
@@ -130,7 +133,8 @@ function parseRows(rows: RawRow[]): ParsedMember[] {
     const anniv = parseDate(pick(r, ["anniversary","wedding"]));
     const address = pick(r, ["address","location"]) || null;
     const tagsRaw = pick(r, ["tag","tags","group","category","department","unit"]);
-    const tags = tagsRaw ? tagsRaw.split(/[,;|\/]/).map((t) => t.trim()).filter(Boolean).slice(0, 20) : [];
+    const baseTags = tagsRaw ? tagsRaw.split(/[,;|\/]/).map((t) => t.trim()).filter(Boolean).slice(0, 20) : [];
+    const tags = applyDiasporaTag(baseTags, d.isDiaspora);
     const unit = pick(r, ["unit","willing to join"]) || null;
     const workplace = pick(r, ["workplace","occupation","work"]) || null;
     const marital_status = (pick(r, ["marital"]) || "").toLowerCase() || null;

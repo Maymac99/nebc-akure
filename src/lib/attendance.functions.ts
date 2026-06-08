@@ -55,7 +55,7 @@ export const getAttendanceSession = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const [{ data: session, error: se }, { data: members, error: me }, { data: records, error: re }] = await Promise.all([
       context.supabase.from("attendance_sessions").select("*").eq("id", data.id).single(),
-      context.supabase.from("members").select("id, full_name, phone, tags, unit, department").order("full_name"),
+      context.supabase.from("members").select("id, full_name, phone, tags, unit, department").not("tags", "cs", "{diaspora}").order("full_name"),
       context.supabase.from("attendance_records").select("member_id, status").eq("session_id", data.id),
     ]);
     if (se) throw new Error(se.message);
@@ -92,7 +92,7 @@ export const getAttendanceStats = createServerFn({ method: "GET" })
     const [{ data: sessions, error: se }, { data: records, error: re }, { data: members, error: me }] = await Promise.all([
       context.supabase.from("attendance_sessions").select("id, title, occurs_on").order("occurs_on", { ascending: false }).limit(100),
       context.supabase.from("attendance_records").select("session_id, member_id, status"),
-      context.supabase.from("members").select("id, full_name"),
+      context.supabase.from("members").select("id, full_name").not("tags", "cs", "{diaspora}"),
     ]);
     if (se) throw new Error(se.message);
     if (re) throw new Error(re.message);

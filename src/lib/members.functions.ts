@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { deriveFromFullName, applyDiasporaTag } from "./member-name";
 
 const memberInput = z.object({
   id: z.string().uuid().optional(),
@@ -45,8 +46,12 @@ export const upsertMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => memberInput.parse(d))
   .handler(async ({ data, context }) => {
+    const derived = deriveFromFullName(data.full_name);
     const payload = {
       ...data,
+      full_name: derived.cleaned || data.full_name,
+      first_name: derived.firstName || data.first_name,
+      tags: applyDiasporaTag(data.tags, derived.isDiaspora),
       email: data.email || null,
       date_of_birth: data.date_of_birth || null,
       wedding_anniversary: data.wedding_anniversary || null,
@@ -83,8 +88,13 @@ export const bulkInsertMembers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ members: z.array(memberInput).max(2000) }).parse(d))
   .handler(async ({ data, context }) => {
-    const rows = data.members.map((m) => ({
+    const rows = data.members.map((m) => {
+      const d2 = deriveFromFullName(m.full_name);
+      return ({
       ...m,
+      full_name: d2.cleaned || m.full_name,
+      first_name: d2.firstName || m.first_name,
+      tags: applyDiasporaTag(m.tags, d2.isDiaspora),
       email: m.email || null,
       date_of_birth: m.date_of_birth || null,
       wedding_anniversary: m.wedding_anniversary || null,
@@ -97,8 +107,42 @@ export const bulkInsertMembers = createServerFn({ method: "POST" })
       department: m.department || null,
       membership_class: m.membership_class || null,
       created_by: context.userId,
-    }));
+    });
+    });
     const { error, count } = await context.supabase.from("members").insert(rows, { count: "exact" });
     if (error) throw new Error(error.message);
     return { inserted: count ?? rows.length };
+  });
+
+/**
+ * Re-derive first_name and the `diaspora` tag for every member, based on
+ * the canonical "LASTNAME Firstname MiddleName (DSP)" full-name format.
+ */
+export const normalizeAllMembers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: members, error } = await context.supabase
+      .from("members")
+      .select("id, full_name, first_name, tags");
+    if (error) throw new Error(error.message);
+    let updated = 0, diaspora = 0;
+    for (const m of members ?? []) {
+      const d = deriveFromFullName(m.full_name);
+      const nextTags = applyDiasporaTag(m.tags ?? [], d.isDiaspora);
+      const nextFirst = d.firstName || m.first_name;
+      const nextFull = d.cleaned || m.full_name;
+      const tagsChanged =
+        nextTags.length !== (m.tags ?? []).length ||
+        nextTags.some((t, i) => t !== (m.tags ?? [])[i]);
+      if (nextFirst === m.first_name && nextFull === m.full_name && !tagsChanged) continue;
+      const { error: ue } = await context.supabase
+        .from("members")
+        .update({ first_name: nextFirst, full_name: nextFull, tags: nextTags })
+        .eq("id", m.id);
+      if (!ue) {
+        updated++;
+        if (d.isDiaspora) diaspora++;
+      }
+    }
+    return { updated, diaspora };
   });
