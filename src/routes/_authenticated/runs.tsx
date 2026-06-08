@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listRuns } from "@/lib/automations.functions";
+import { listRuns, listUpcomingRuns, endRun, skipRunStep } from "@/lib/automations.functions";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SkipForward, Square } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/runs")({
   head: () => ({ meta: [{ title: "Run history — Nebc Akure CRM" }] }),
@@ -12,14 +15,75 @@ export const Route = createFileRoute("/_authenticated/runs")({
 
 function RunsPage() {
   const fn = useServerFn(listRuns);
+  const upFn = useServerFn(listUpcomingRuns);
+  const endFn = useServerFn(endRun);
+  const skipFn = useServerFn(skipRunStep);
+  const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["runs"], queryFn: () => fn() });
+  const { data: upcoming, isLoading: upLoading } = useQuery({
+    queryKey: ["upcoming-runs"],
+    queryFn: () => upFn(),
+    refetchInterval: 15000,
+  });
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["runs"] });
+    qc.invalidateQueries({ queryKey: ["upcoming-runs"] });
+  };
+  const endMut = useMutation({
+    mutationFn: (id: string) => endFn({ data: { id } }),
+    onSuccess: () => { refresh(); toast.success("Run ended"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const skipMut = useMutation({
+    mutationFn: (id: string) => skipFn({ data: { id } }),
+    onSuccess: () => { refresh(); toast.success("Skipped to next step"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-6">
       <header>
-        <h1 className="text-3xl font-bold">Run history</h1>
-        <p className="text-muted-foreground">Last 100 automation runs.</p>
+        <h1 className="text-3xl font-bold">Automation runs</h1>
+        <p className="text-muted-foreground">Live queue and recent history.</p>
       </header>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Upcoming</h2>
+        {upLoading && <p className="text-muted-foreground text-sm">Loading…</p>}
+        {!upLoading && (upcoming?.length ?? 0) === 0 && (
+          <Card className="p-6 text-center text-muted-foreground text-sm">No pending or waiting runs.</Card>
+        )}
+        {upcoming?.map((r: any) => (
+          <Card key={r.id} className="p-4 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-medium truncate">
+                {r.automations?.name ?? "Unknown"} → {r.members?.full_name ?? "Unknown member"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {r.status === "running" && r.resume_at
+                  ? `Waiting until ${new Date(r.resume_at).toLocaleString()}`
+                  : r.status === "pending"
+                  ? "Pending next tick"
+                  : `Status: ${r.status}`}
+                {r.current_node_id ? ` • step ${r.current_node_id}` : ""}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary">{r.status}</Badge>
+              <Button size="sm" variant="outline" onClick={() => skipMut.mutate(r.id)} disabled={skipMut.isPending}>
+                <SkipForward className="w-4 h-4 mr-1"/>Skip step
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => { if (confirm("End this run?")) endMut.mutate(r.id); }} disabled={endMut.isPending}>
+                <Square className="w-4 h-4 mr-1 text-destructive"/>End run
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">History</h2>
       {isLoading && <p className="text-muted-foreground">Loading…</p>}
       {!isLoading && data?.length === 0 && (
         <Card className="p-12 text-center text-muted-foreground">No runs yet.</Card>
@@ -51,6 +115,7 @@ function RunsPage() {
           </Card>
         ))}
       </div>
+      </section>
     </div>
   );
 }
