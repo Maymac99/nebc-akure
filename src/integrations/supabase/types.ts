@@ -69,26 +69,32 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          member_id: string
+          member_id: string | null
+          member_kind: string
           session_id: string
           status: string
           updated_at: string
+          visitor_id: string | null
         }
         Insert: {
           created_at?: string
           id?: string
-          member_id: string
+          member_id?: string | null
+          member_kind?: string
           session_id: string
           status?: string
           updated_at?: string
+          visitor_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
-          member_id?: string
+          member_id?: string | null
+          member_kind?: string
           session_id?: string
           status?: string
           updated_at?: string
+          visitor_id?: string | null
         }
         Relationships: [
           {
@@ -105,35 +111,57 @@ export type Database = {
             referencedRelation: "attendance_sessions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "attendance_records_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "visitors"
+            referencedColumns: ["id"]
+          },
         ]
       }
       attendance_sessions: {
         Row: {
+          adult_count: number
+          children_count: number
           created_at: string
           created_by: string | null
           id: string
           notes: string | null
           occurs_on: string
+          online_count: number
+          teen_count: number
           title: string
           updated_at: string
+          youth_count: number
         }
         Insert: {
+          adult_count?: number
+          children_count?: number
           created_at?: string
           created_by?: string | null
           id?: string
           notes?: string | null
           occurs_on: string
+          online_count?: number
+          teen_count?: number
           title: string
           updated_at?: string
+          youth_count?: number
         }
         Update: {
+          adult_count?: number
+          children_count?: number
           created_at?: string
           created_by?: string | null
           id?: string
           notes?: string | null
           occurs_on?: string
+          online_count?: number
+          teen_count?: number
           title?: string
           updated_at?: string
+          youth_count?: number
         }
         Relationships: []
       }
@@ -513,6 +541,69 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      visitors: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          first_session_id: string | null
+          full_name: string
+          gender: string | null
+          id: string
+          phone: string | null
+          promoted_member_id: string | null
+          purpose: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          first_session_id?: string | null
+          full_name: string
+          gender?: string | null
+          id?: string
+          phone?: string | null
+          promoted_member_id?: string | null
+          purpose?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          first_session_id?: string | null
+          full_name?: string
+          gender?: string | null
+          id?: string
+          phone?: string | null
+          promoted_member_id?: string | null
+          purpose?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visitors_first_session_id_fkey"
+            columns: ["first_session_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitors_promoted_member_id_fkey"
+            columns: ["promoted_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
