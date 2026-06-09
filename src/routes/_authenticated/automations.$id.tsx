@@ -52,8 +52,17 @@ function AutomationEditor() {
 
   const testRun = useMutation({
     mutationFn: (member_id: string) => testFn({ data: { automation_id: id, member_id } }),
-    onSuccess: () => {
-      toast.success("Test run queued — check Run history");
+    onSuccess: (res: any) => {
+      const run = res?.run;
+      if (run?.status === "failed") {
+        toast.error(`Test failed: ${run.last_error ?? "unknown error"}`);
+      } else if (run?.status === "completed") {
+        toast.success("Test completed successfully");
+      } else if (run?.status === "running" && run?.resume_at) {
+        toast.success(`Test running — next step at ${new Date(run.resume_at).toLocaleString()}`);
+      } else {
+        toast.success("Test run queued — check Run history");
+      }
       qc.invalidateQueries({ queryKey: ["runs"] });
       qc.invalidateQueries({ queryKey: ["upcoming-runs"] });
       setTestOpen(false);

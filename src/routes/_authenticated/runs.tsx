@@ -49,37 +49,64 @@ function RunsPage() {
       </header>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Upcoming</h2>
+        <h2 className="text-xl font-semibold">Upcoming (next 7 days)</h2>
         {upLoading && <p className="text-muted-foreground text-sm">Loading…</p>}
-        {!upLoading && (upcoming?.length ?? 0) === 0 && (
-          <Card className="p-6 text-center text-muted-foreground text-sm">No pending or waiting runs.</Card>
+        {!upLoading && upcoming && upcoming.pending.length === 0 && upcoming.scheduled.length === 0 && upcoming.forecast.length === 0 && (
+          <Card className="p-6 text-center text-muted-foreground text-sm">Nothing scheduled in the next 7 days.</Card>
         )}
-        {upcoming?.map((r: any) => (
-          <Card key={r.id} className="p-4 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="font-medium truncate">
-                {r.automations?.name ?? "Unknown"} → {r.members?.full_name ?? "Unknown member"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {r.status === "running" && r.resume_at
-                  ? `Waiting until ${new Date(r.resume_at).toLocaleString()}`
-                  : r.status === "pending"
-                  ? "Pending next tick"
-                  : `Status: ${r.status}`}
-                {r.current_node_id ? ` • step ${r.current_node_id}` : ""}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary">{r.status}</Badge>
-              <Button size="sm" variant="outline" onClick={() => skipMut.mutate(r.id)} disabled={skipMut.isPending}>
-                <SkipForward className="w-4 h-4 mr-1"/>Skip step
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => { if (confirm("End this run?")) endMut.mutate(r.id); }} disabled={endMut.isPending}>
-                <Square className="w-4 h-4 mr-1 text-destructive"/>End run
-              </Button>
-            </div>
-          </Card>
-        ))}
+
+        {upcoming && upcoming.pending.length > 0 && (
+          <div>
+            <p className="text-sm font-medium mb-2">Pending now</p>
+            {upcoming.pending.map((r: any) => (
+              <Card key={r.id} className="p-4 flex items-center justify-between gap-4 mb-2">
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{r.automations?.name ?? "Unknown"} → {r.members?.full_name ?? "Unknown member"}</p>
+                  <p className="text-xs text-muted-foreground">Pending next tick{r.current_node_id ? ` • step ${r.current_node_id}` : ""}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">{r.status}</Badge>
+                  <Button size="sm" variant="outline" onClick={() => skipMut.mutate(r.id)} disabled={skipMut.isPending}><SkipForward className="w-4 h-4 mr-1"/>Skip</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { if (confirm("End this run?")) endMut.mutate(r.id); }} disabled={endMut.isPending}><Square className="w-4 h-4 mr-1 text-destructive"/>End</Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {upcoming && upcoming.scheduled.length > 0 && (
+          <div>
+            <p className="text-sm font-medium mb-2 mt-4">Scheduled (waiting)</p>
+            {upcoming.scheduled.map((r: any) => (
+              <Card key={r.id} className="p-4 flex items-center justify-between gap-4 mb-2">
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{r.automations?.name ?? "Unknown"} → {r.members?.full_name ?? "Unknown member"}</p>
+                  <p className="text-xs text-muted-foreground">Starts {new Date(r.resume_at).toLocaleString()}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">waiting</Badge>
+                  <Button size="sm" variant="outline" onClick={() => skipMut.mutate(r.id)} disabled={skipMut.isPending}><SkipForward className="w-4 h-4 mr-1"/>Skip</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { if (confirm("End this run?")) endMut.mutate(r.id); }} disabled={endMut.isPending}><Square className="w-4 h-4 mr-1 text-destructive"/>End</Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {upcoming && upcoming.forecast.length > 0 && (
+          <div>
+            <p className="text-sm font-medium mb-2 mt-4">Forecast (will auto-enqueue)</p>
+            {upcoming.forecast.map((f: any, i: number) => (
+              <Card key={i} className="p-4 flex items-center justify-between gap-4 mb-2">
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{f.automation_name} → {f.member_name}</p>
+                  <p className="text-xs text-muted-foreground">Will start {new Date(f.will_start_at).toLocaleString()} • {f.trigger_kind}</p>
+                </div>
+                <Badge variant="outline">forecast</Badge>
+              </Card>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="space-y-3">
