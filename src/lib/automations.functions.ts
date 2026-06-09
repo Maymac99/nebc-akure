@@ -84,14 +84,53 @@ export const listRuns = createServerFn({ method: "GET" })
 export const listUpcomingRuns = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
+    const now = new Date();
+    const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const { data: runs, error } = await context.supabase
       .from("automation_runs")
       .select("*, members(full_name), automations(name)")
       .in("status", ["pending", "running"])
       .order("resume_at", { ascending: true, nullsFirst: true })
-      .limit(100);
+      .limit(200);
     if (error) throw new Error(error.message);
-    return data ?? [];
+
+    const pending = (runs ?? []).filter((r) => r.status === "pending" || !r.resume_at);
+    const scheduled = (runs ?? []).filter((r) => r.resume_at && new Date(r.resume_at) <= horizon);
+
+    // Forecast: birthday/anniversary triggers in next 7 days for enabled automations.
+    const [{ data: autos }, { data: members }] = await Promise.all([
+      context.supabase.from("automations").select("id, name, trigger_kind, trigger_offset_days, enabled").eq("enabled", true),
+      context.supabase.from("members").select("id, full_name, date_of_birth, wedding_anniversary"),
+    ]);
+    const forecast: Array<{
+      automation_id: string; automation_name: string; member_id: string;
+      member_name: string; will_start_at: string; trigger_kind: string;
+    }> = [];
+    for (const a of autos ?? []) {
+      if (a.trigger_kind !== "birthday" && a.trigger_kind !== "anniversary") continue;
+      for (const m of members ?? []) {
+        const field = a.trigger_kind === "birthday" ? m.date_of_birth : m.wedding_anniversary;
+        if (!field) continue;
+        const [, fm, fd] = field.split("-").map(Number);
+        // Find the next occurrence within 7 days, accounting for trigger_offset_days
+        for (let day = 0; day <= 7; day++) {
+          const target = new Date();
+          target.setDate(now.getDate() + day + a.trigger_offset_days);
+          if (target.getMonth() + 1 === fm && target.getDate() === fd) {
+            const startAt = new Date();
+            startAt.setDate(now.getDate() + day);
+            startAt.setHours(0, 5, 0, 0);
+            forecast.push({
+              automation_id: a.id, automation_name: a.name,
+              member_id: m.id, member_name: m.full_name,
+              will_start_at: startAt.toISOString(),
+              trigger_kind: a.trigger_kind,
+            });
+          }
+        }
+      }
+    }
+    return { pending, scheduled, forecast };
   });
 
 export const testRunAutomation = createServerFn({ method: "POST" })
@@ -105,9 +144,18 @@ export const testRunAutomation = createServerFn({ method: "POST" })
     if (ae) throw new Error(ae.message);
     const graph = (auto.graph as any) ?? { nodes: [], edges: [] };
     const trigger = graph.nodes.find((n: any) => n.type === "trigger");
-    if (!trigger) throw new Error("Automation has no trigger node");
-    const firstEdge = graph.edges.find((e: any) => e.source === trigger.id);
-    if (!firstEdge) throw new Error("Trigger is not connected to any step");
+    // Test ignores trigger config. If there's no trigger node, fall back to the
+    // first non-trigger node; otherwise follow the edge out of the trigger.
+    let firstNodeId: string | null = null;
+    if (trigger) {
+      const firstEdge = graph.edges.find((e: any) => e.source === trigger.id);
+      firstNodeId = firstEdge?.target ?? null;
+    }
+    if (!firstNodeId) {
+      const fallback = graph.nodes.find((n: any) => n.type !== "trigger");
+      firstNodeId = fallback?.id ?? null;
+    }
+    if (!firstNodeId) throw new Error("Automation has no steps to run");
     // Unique negative trigger_year per test run to avoid the (automation, member, year) constraint
     const trigger_year = -Math.floor(Math.random() * 1_000_000_000) - 1;
     const { data: row, error } = await context.supabase
@@ -117,17 +165,20 @@ export const testRunAutomation = createServerFn({ method: "POST" })
         member_id: data.member_id,
         trigger_year,
         status: "pending",
-        current_node_id: firstEdge.target,
+        current_node_id: firstNodeId,
       })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
-    // Kick the processor immediately
-    try {
-      const { processRuns } = await import("./automation-engine.server");
-      await processRuns();
-    } catch { /* best-effort */ }
-    return { id: row.id };
+    // Kick the processor immediately — surface errors so the UI shows what failed.
+    const { processRuns } = await import("./automation-engine.server");
+    const result = await processRuns();
+    // Re-fetch the run to surface its current status.
+    const { data: refreshed } = await context.supabase
+      .from("automation_runs")
+      .select("status, last_error, current_node_id, resume_at")
+      .eq("id", row.id).single();
+    return { id: row.id, processed: result, run: refreshed };
   });
 
 export const endRun = createServerFn({ method: "POST" })
